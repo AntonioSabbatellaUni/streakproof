@@ -1,0 +1,49 @@
+package io.github.antoniosabbatellauni.streakproof
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.datetime.LocalDate
+
+/** What the shared screens need from the phone they run on. Photos are named files private to the app. */
+interface Phone {
+    /** State of the vision model. Backed by Compose state. */
+    val model: Model
+
+    fun downloadModel()
+
+    /** Loads the model ahead of the first [check], which is slow otherwise. */
+    suspend fun warmUp()
+
+    /** Whether [photo] shows [habit], or null when the check itself failed. */
+    suspend fun check(photo: String, habit: Habit): Boolean?
+
+    suspend fun photo(name: String, maxSize: Int): ImageBitmap?
+
+    fun format(date: LocalDate): String
+
+    @Composable
+    fun camera(modifier: Modifier): Camera
+
+    @Composable
+    fun OnBack(action: () -> Unit)
+
+    @Composable
+    fun EmojiPicker(onPick: (String) -> Unit)
+}
+
+interface Camera {
+    val ready: Boolean
+
+    /** Takes a photo and returns its name, or null when it failed. */
+    suspend fun shoot(): String?
+
+    fun flip()
+}
+
+sealed interface Model {
+    data object Missing : Model
+    data class Downloading(val progress: Float) : Model
+    data object Failed : Model
+    data object Ready : Model
+}

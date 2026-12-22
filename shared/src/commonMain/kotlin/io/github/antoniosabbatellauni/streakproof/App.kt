@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -65,54 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import io.github.antoniosabbatellauni.streakproof.generated.Res
-import io.github.antoniosabbatellauni.streakproof.generated.active_days
-import io.github.antoniosabbatellauni.streakproof.generated.add_habit
-import io.github.antoniosabbatellauni.streakproof.generated.all_done
-import io.github.antoniosabbatellauni.streakproof.generated.best
-import io.github.antoniosabbatellauni.streakproof.generated.cancel
-import io.github.antoniosabbatellauni.streakproof.generated.change_time
-import io.github.antoniosabbatellauni.streakproof.generated.close
-import io.github.antoniosabbatellauni.streakproof.generated.days
-import io.github.antoniosabbatellauni.streakproof.generated.delete
-import io.github.antoniosabbatellauni.streakproof.generated.delete_habit
-import io.github.antoniosabbatellauni.streakproof.generated.delete_text
-import io.github.antoniosabbatellauni.streakproof.generated.delete_title
-import io.github.antoniosabbatellauni.streakproof.generated.done
-import io.github.antoniosabbatellauni.streakproof.generated.done_section
-import io.github.antoniosabbatellauni.streakproof.generated.edit
-import io.github.antoniosabbatellauni.streakproof.generated.every_day
-import io.github.antoniosabbatellauni.streakproof.generated.first_hint
-import io.github.antoniosabbatellauni.streakproof.generated.first_title
-import io.github.antoniosabbatellauni.streakproof.generated.habit_bed
-import io.github.antoniosabbatellauni.streakproof.generated.habit_food
-import io.github.antoniosabbatellauni.streakproof.generated.habit_plant
-import io.github.antoniosabbatellauni.streakproof.generated.habit_read
-import io.github.antoniosabbatellauni.streakproof.generated.habit_run
-import io.github.antoniosabbatellauni.streakproof.generated.in_a_row
-import io.github.antoniosabbatellauni.streakproof.generated.last_weeks
-import io.github.antoniosabbatellauni.streakproof.generated.mark
-import io.github.antoniosabbatellauni.streakproof.generated.mark_done
-import io.github.antoniosabbatellauni.streakproof.generated.name
-import io.github.antoniosabbatellauni.streakproof.generated.new_habit
-import io.github.antoniosabbatellauni.streakproof.generated.open
-import io.github.antoniosabbatellauni.streakproof.generated.other_days
-import io.github.antoniosabbatellauni.streakproof.generated.pick_emoji
-import io.github.antoniosabbatellauni.streakproof.generated.progress
-import io.github.antoniosabbatellauni.streakproof.generated.reminder
-import io.github.antoniosabbatellauni.streakproof.generated.reset
-import io.github.antoniosabbatellauni.streakproof.generated.reset_text
-import io.github.antoniosabbatellauni.streakproof.generated.reset_title
-import io.github.antoniosabbatellauni.streakproof.generated.reset_today
-import io.github.antoniosabbatellauni.streakproof.generated.rest_day
-import io.github.antoniosabbatellauni.streakproof.generated.save
-import io.github.antoniosabbatellauni.streakproof.generated.schedule
-import io.github.antoniosabbatellauni.streakproof.generated.start_with
-import io.github.antoniosabbatellauni.streakproof.generated.starts_today
-import io.github.antoniosabbatellauni.streakproof.generated.still_open
-import io.github.antoniosabbatellauni.streakproof.generated.streak
-import io.github.antoniosabbatellauni.streakproof.generated.today
-import io.github.antoniosabbatellauni.streakproof.generated.when_
+import io.github.antoniosabbatellauni.streakproof.generated.*
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
@@ -150,31 +101,37 @@ private val Kind.suggestedName: StringResource?
 @Composable
 private fun suggestedHabits() = suggested.map { h -> h.copy(name = h.kind.suggestedName?.let { stringResource(it) }.orEmpty()) }
 
-/** [habits] is null until the first ones are chosen. [onBack] installs the system back handler, [emojiPicker] shows the system one. */
+/** [habits] is null until the first ones are chosen. */
 @Composable
 fun App(
+    phone: Phone,
     colors: ColorScheme,
     today: LocalDate,
     habits: List<Habit>?,
     onChange: (List<Habit>) -> Unit,
-    onBack: @Composable (() -> Unit) -> Unit,
-    emojiPicker: @Composable ((String) -> Unit) -> Unit,
 ) {
     MaterialExpressiveTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize()) {
             var editing by remember { mutableStateOf<Habit?>(null) }
             var viewing by remember { mutableStateOf<Int?>(null) }
+            var proving by remember { mutableStateOf<Int?>(null) }
             val open = editing
+            val proved = habits?.find { it.id == proving }
+            fun replace(h: Habit) = onChange(habits.orEmpty().map { if (it.id == h.id) h else it })
             val viewed = habits?.find { it.id == viewing }
             when {
                 habits == null -> FirstHabits(onChange)
+                proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) {
+                    replace(proved.mark(today, it))
+                    proving = null
+                }
                 open != null -> {
-                    onBack { editing = null }
+                    phone.OnBack { editing = null }
                     val isNew = habits.none { it.id == open.id }
                     EditHabit(
                         open,
                         isNew,
-                        emojiPicker,
+                        phone,
                         onClose = { editing = null },
                         onSave = { h ->
                             onChange(if (isNew) habits + h else habits.map { if (it.id == h.id) h else it })
@@ -187,16 +144,18 @@ fun App(
                     )
                 }
                 viewed != null -> {
-                    onBack { viewing = null }
-                    Detail(viewed, today, onEdit = { editing = viewed }, onClose = { viewing = null })
+                    phone.OnBack { viewing = null }
+                    Detail(phone, viewed, today, ::replace, onEdit = { editing = viewed }, onClose = { viewing = null })
                 }
                 else -> Today(
+                    phone,
                     habits,
                     today,
                     onAdd = { editing = Habit((habits.maxOfOrNull { it.id } ?: 0) + 1, "", Kind.READ, everyDay, 21 * 60) },
                     onOpen = { viewing = it.id },
-                    onDone = { h -> onChange(habits.map { if (it.id == h.id) h.copy(done = h.done + today) else it }) },
-                    onReset = { onChange(habits.map { it.copy(done = it.done - today) }) },
+                    onProof = { proving = it.id },
+                    onChange = ::replace,
+                    onReset = { onChange(habits.map { it.unmark(today) }) },
                 )
             }
         }
@@ -247,11 +206,13 @@ private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
 
 @Composable
 private fun Today(
+    phone: Phone,
     habits: List<Habit>,
     today: LocalDate,
     onAdd: () -> Unit,
     onOpen: (Habit) -> Unit,
-    onDone: (Habit) -> Unit,
+    onProof: (Habit) -> Unit,
+    onChange: (Habit) -> Unit,
     onReset: () -> Unit,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -280,10 +241,13 @@ private fun Today(
         if (due.isNotEmpty()) {
             LinearWavyProgressIndicator({ done.size.toFloat() / due.size }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
+        if (habits.isNotEmpty() && phone.model != Model.Ready) {
+            ModelCard(phone)
+            Spacer(Modifier.height(12.dp))
+        }
         if (open.isNotEmpty()) {
             HorizontalPager(
                 pager,
-                contentPadding = PaddingValues(end = if (open.size > 1) 28.dp else 0.dp),
                 pageSpacing = 8.dp,
                 verticalAlignment = Alignment.Top,
                 key = { open[it].id },
@@ -298,9 +262,10 @@ private fun Today(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    BigButton(stringResource(Res.string.mark_done)) { onDone(h) }
+                    BigButton(stringResource(Res.string.take_photo), icon = Icons.Camera) { onProof(h) }
                 }
             }
+            if (open.size > 1) Dots(open.size, pager.currentPage)
         } else {
             Hero {
                 Badge(if (due.isEmpty()) Icons.Add else Icons.Celebration, 112.dp, active = true)
@@ -314,21 +279,25 @@ private fun Today(
                 )
             }
         }
-        // Any order is fine: the time is only a reminder. A tap brings a habit to the big card.
-        Section(
-            stringResource(Res.string.still_open),
-            open.filterIndexed { i, _ -> i != pager.currentPage.coerceAtMost(open.lastIndex) },
-            today,
-            onOpen = { h ->
-                scope.launch { scroll.animateScrollTo(0) }
-                scope.launch { pager.animateScrollToPage(open.indexOf(h)) }
-            },
-        ) { h -> FilledTonalButton({ onDone(h) }) { Text(stringResource(Res.string.mark)) } }
+        // Any order is fine: the time is only a reminder. A tap turns the big card to that habit.
+        if (open.size > 1) {
+            Section(
+                stringResource(Res.string.still_open),
+                open,
+                today,
+                onOpen = { h ->
+                    scope.launch { scroll.animateScrollTo(0) }
+                    scope.launch { pager.animateScrollToPage(open.indexOf(h)) }
+                },
+            ) { h ->
+                FilledTonalIconButton({ onProof(h) }, Modifier.size(48.dp)) { Icon(Icons.Camera, stringResource(Res.string.take_photo)) }
+            }
+        }
         Section(stringResource(Res.string.done_section), done, today, onOpen) { Icon(Icons.Check, stringResource(Res.string.done), tint = MaterialTheme.colorScheme.primary) }
         Section(stringResource(Res.string.other_days), rest, today, onOpen) {}
         if (habits.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
-            Grid(today) { day ->
+            Grid(phone, habits, today, onChange) { day ->
                 val done = habits.count { day in it.done }
                 done.toFloat() / maxOf(done, habits.count { it.isDue(day) }, 1)
             }
@@ -346,7 +315,14 @@ private fun Today(
 }
 
 @Composable
-private fun Detail(habit: Habit, today: LocalDate, onEdit: () -> Unit, onClose: () -> Unit) {
+private fun Detail(
+    phone: Phone,
+    habit: Habit,
+    today: LocalDate,
+    onChange: (Habit) -> Unit,
+    onEdit: () -> Unit,
+    onClose: () -> Unit,
+) {
     val streaks = habit.streaks(today)
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -365,7 +341,31 @@ private fun Detail(habit: Habit, today: LocalDate, onEdit: () -> Unit, onClose: 
             Stat(streaks.best, stringResource(Res.string.best), MaterialTheme.colorScheme.surfaceContainerHigh, Modifier.weight(1f))
         }
         Spacer(Modifier.height(20.dp))
-        Grid(today) { if (it in habit.done) 1f else 0f }
+        Grid(phone, listOf(habit), today, onChange) { if (it in habit.done) 1f else 0f }
+        val photos = habit.proofs.entries.filter { it.value.photo != null }.sortedByDescending { it.key }
+        if (photos.isEmpty()) return@Column
+        var opened by remember { mutableStateOf<LocalDate?>(null) }
+        Text(
+            stringResource(Res.string.photos),
+            Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        // shortcut: the last 30 photos, use a lazy grid when people ask for older ones (the squares reach 16 weeks)
+        for (row in photos.take(30).chunked(3)) {
+            Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
+                for ((day, proof) in row) {
+                    Photo(
+                        phone,
+                        proof.photo!!,
+                        400,
+                        Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                            .clickable(onClickLabel = phone.format(day)) { opened = day },
+                    )
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        opened?.let { day -> Day(phone, day, listOf(habit), onChange) { opened = null } }
     }
 }
 
@@ -378,9 +378,32 @@ private fun Stat(value: Int, label: String, color: Color, modifier: Modifier) =
         }
     }
 
-/** One column per week, Monday on top. [level] goes from 0 (nothing done) to 1. */
 @Composable
-private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
+private fun Day(phone: Phone, day: LocalDate, habits: List<Habit>, onChange: (Habit) -> Unit, onClose: () -> Unit) =
+    DayDialog(
+        phone,
+        day,
+        habits.filter { day in it.done },
+        onNote = { h, note -> onChange(h.mark(day, h.proof(day).copy(note = note))) },
+        onClose,
+    )
+
+@Composable
+private fun Dots(count: Int, current: Int) =
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        repeat(count) {
+            val colors = MaterialTheme.colorScheme
+            Box(
+                Modifier.size(if (it == current) 20.dp else 8.dp, 8.dp)
+                    .background(if (it == current) colors.primary else colors.outlineVariant, RoundedCornerShape(4.dp)),
+            )
+        }
+    }
+
+/** One column per week, Monday on top. [level] goes from 0 (nothing done) to 1. A done day opens its photos. */
+@Composable
+private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: (Habit) -> Unit, level: (LocalDate) -> Float) {
+    var opened by remember { mutableStateOf<LocalDate?>(null) }
     val colors = MaterialTheme.colorScheme
     val start = today.minus(DatePeriod(days = today.dayOfWeek.isoDayNumber - 1 + 7 * (GRID_WEEKS - 1)))
     val weeks = List(GRID_WEEKS) { w -> List(7) { start.plus(DatePeriod(days = w * 7 + it)) } }
@@ -405,13 +428,17 @@ private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
                                 else if (n > 0) colors.primary.copy(alpha = .3f + .7f * n)
                                 else colors.surfaceContainerHighest,
                                 shape,
-                            ).then(if (day == today) Modifier.border(1.5.dp, colors.onSurface, shape) else Modifier),
+                            ).then(if (day == today) Modifier.border(1.5.dp, colors.onSurface, shape) else Modifier)
+                                .then(
+                                    if (n > 0) Modifier.clickable(onClickLabel = phone.format(day)) { opened = day } else Modifier,
+                                ),
                         )
                     }
                 }
             }
         }
     }
+    opened?.let { day -> Day(phone, day, habits, onChange) { opened = null } }
 }
 
 @Composable
@@ -458,7 +485,7 @@ private fun Section(
 private fun EditHabit(
     habit: Habit,
     isNew: Boolean,
-    emojiPicker: @Composable ((String) -> Unit) -> Unit,
+    phone: Phone,
     onClose: () -> Unit,
     onSave: (Habit) -> Unit,
     onDelete: () -> Unit,
@@ -494,6 +521,16 @@ private fun EditHabit(
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
             )
+            if (h.kind == Kind.OTHER) {
+                OutlinedTextField(
+                    h.see,
+                    { h = h.copy(see = it) },
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    label = { Text(stringResource(Res.string.what_to_see)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                )
+            }
             Text(stringResource(Res.string.when_), Modifier.padding(top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for ((i, day) in dayNames().withIndex()) {
@@ -519,7 +556,7 @@ private fun EditHabit(
         Dialog({ pickEmoji = false }) {
             Surface(Modifier.fillMaxWidth().height(480.dp), RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Box(Modifier.padding(12.dp)) {
-                    emojiPicker { e ->
+                    phone.EmojiPicker { e ->
                         // A suggested name no longer fits a custom habit.
                         h = h.copy(kind = Kind.OTHER, emoji = e, name = if (suggested.any { it.name == h.name }) "" else h.name)
                         pickEmoji = false
@@ -559,27 +596,25 @@ private fun schedule(h: Habit): String {
 }
 
 @Composable
-private fun reminderText(h: Habit, today: LocalDate) =
-    stringResource(Res.string.reminder, formatTime(h.time), streakText(h, today))
-
-@Composable
-private fun streakText(h: Habit, today: LocalDate) = when (val n = h.streaks(today).now) {
-    0 -> stringResource(Res.string.starts_today)
-    else -> stringResource(Res.string.streak, n)
+private fun reminderText(h: Habit, today: LocalDate): String {
+    val streak = h.streaks(today).now
+    return if (streak == 0) stringResource(Res.string.reminder, formatTime(h.time))
+    else stringResource(Res.string.reminder_streak, formatTime(h.time), streak)
 }
 
 @Composable
-private fun Title(text: String, modifier: Modifier = Modifier) =
+fun Title(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
 
 @Composable
-private fun BigButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
+fun BigButton(text: String, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) =
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled) {
+        if (icon != null) Icon(icon, null, Modifier.padding(end = 10.dp))
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
 
 @Composable
-private fun Badge(habit: Habit, size: Dp, active: Boolean) = Badge(habit.kind.icon, size, active, habit.emoji)
+fun Badge(habit: Habit, size: Dp, active: Boolean) = Badge(habit.kind.icon, size, active, habit.emoji)
 
 @Composable
 private fun Badge(icon: ImageVector, size: Dp, active: Boolean, emoji: String? = null) {

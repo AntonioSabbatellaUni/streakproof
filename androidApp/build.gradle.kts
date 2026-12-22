@@ -8,10 +8,13 @@ plugins {
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.emojipicker)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.datetime)
+    implementation(libs.mediapipe.decision)
 }
 
 // Set only by the release workflow; without it the release APK is left unsigned.
@@ -27,6 +30,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "dev"
+        ndk { abiFilters += "arm64-v8a" } // the model needs a recent 64-bit phone
     }
     signingConfigs {
         if (keystore != null) {
