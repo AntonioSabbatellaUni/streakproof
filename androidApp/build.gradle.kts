@@ -8,6 +8,8 @@ plugins {
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
 }
 
 // Set only by the release workflow; without it the release APK is left unsigned.
