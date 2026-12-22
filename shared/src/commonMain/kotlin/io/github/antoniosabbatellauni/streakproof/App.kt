@@ -290,7 +290,7 @@ private fun Today(
             ) { page ->
                 val h = open[page]
                 Hero(Modifier.clickable(onClickLabel = stringResource(Res.string.open)) { onOpen(h) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                         Badge(h, 72.dp, active = true)
                         Column {
                             Text(h.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
