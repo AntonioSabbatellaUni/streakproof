@@ -6,50 +6,51 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
+// The model reads the keys too: with neutral ones (habit, other1) it recognised 1 open book out of 6 instead of 5.
 private val habitScenes = mapOf(
-    Kind.BED to "a neatly made bed with smooth tidy covers",
-    Kind.READ to "an open book with visible pages, or a person reading a book",
-    Kind.FOOD to "a bowl or plate of healthy food such as fruit, cereal or yogurt",
-    Kind.RUN to "a person running or jogging outdoors, or an outdoor running path",
-    Kind.PLANT to "green houseplants with leaves",
+    "bed" to "a neatly made bed with smooth tidy covers",
+    "reading" to "an open book with visible pages, or a person reading a book",
+    "breakfast" to "a bowl or plate of healthy food such as fruit, cereal or yogurt",
+    "running" to "a person running or jogging outdoors, or an outdoor running path",
+    "plants" to "green houseplants with leaves",
 )
 
-private val otherScenes = listOf(
-    "an unmade bed with crumpled sheets",
-    "a closed book or a bookshelf",
-    "a portrait of a person indoors",
-    "a sofa or armchair in a living room",
-    "a street with cars and traffic",
-    "an empty plain wall",
-    "a phone or computer screen",
+private val otherScenes = mapOf(
+    "messy_bed" to "an unmade bed with crumpled sheets",
+    "closed_book" to "a closed book or a bookshelf",
+    "person" to "a portrait of a person indoors",
+    "furniture" to "a sofa or armchair in a living room",
+    "street" to "a street with cars and traffic",
+    "wall" to "an empty plain wall",
 )
-private const val ANY_OBJECT = "a random object on a table"
 
-const val HABIT_KEY = "habit"
+/** The answer that proves [habit] in a [sceneQuestion]. */
+fun sceneKey(habit: Habit) = when (habit.kind) {
+    Kind.BED -> "bed"
+    Kind.READ -> "reading"
+    Kind.FOOD -> "breakfast"
+    Kind.RUN -> "running"
+    Kind.PLANT -> "plants"
+    Kind.OTHER -> habit.see.ifBlank { habit.name }
+}
 
 /**
- * MediaPipe DecisionMaker question "which scene is this?". The photo is accepted when [HABIT_KEY] wins.
+ * MediaPipe DecisionMaker question "which scene is this?". The photo is accepted when [sceneKey] wins.
  * A yes/no question does not work: EmbeddingGemma 2 gives 50-70% to unrelated photos.
  */
 fun sceneQuestion(habit: Habit): String {
-    val target = habitScenes[habit.kind]
     // A custom habit may be about any object or food, so those do not compete with it.
-    val others = if (target == null) otherScenes else habitScenes.values - target + otherScenes + ANY_OBJECT
+    val scenes = if (habit.kind == Kind.OTHER) otherScenes + (sceneKey(habit) to sceneKey(habit))
+    else habitScenes + otherScenes + ("object" to "a random object on a table")
     return buildJsonObject {
         putJsonObject("questions") {
             putJsonObject("scene") {
                 put("type", "choice")
                 put("prompt", "What does the photo show?")
                 putJsonArray("choices") {
-                    addJsonObject {
-                        put("key", HABIT_KEY)
-                        put("description", target ?: habit.see.ifBlank { habit.name })
-                    }
-                    others.forEachIndexed { i, text ->
-                        addJsonObject {
-                            put("key", "other$i")
-                            put("description", text)
-                        }
+                    for ((key, description) in scenes) addJsonObject {
+                        put("key", key)
+                        put("description", description)
                     }
                 }
             }

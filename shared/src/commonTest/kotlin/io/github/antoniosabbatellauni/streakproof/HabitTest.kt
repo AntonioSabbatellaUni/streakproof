@@ -42,11 +42,10 @@ class HabitTest {
     }
 
     @Test
-    fun aPhotoCompetesWithOtherScenes() {
-        val read = sceneQuestion(suggested.first { it.kind == Kind.READ })
-        assertEquals(13, Regex("\"key\"").findAll(read).count())
-        assertEquals(1, Regex("open book").findAll(read).count())
-        assertTrue("a guitar" in sceneQuestion(habit(everyDay).copy(kind = Kind.OTHER, see = "a guitar")))
+    fun everyHabitIsAnAnswerOfItsQuestion() {
+        for (h in suggested + habit(everyDay).copy(kind = Kind.OTHER, see = "a guitar")) {
+            assertTrue("\"key\":\"${sceneKey(h)}\"" in sceneQuestion(h), h.kind.name)
+        }
     }
 
     @Test

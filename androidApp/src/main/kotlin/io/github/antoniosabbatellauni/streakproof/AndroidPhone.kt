@@ -161,7 +161,7 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             val answer = maker.evaluateJson(DecisionContext(text = "", imageBytes = jpeg), sceneQuestion(habit))
             val scene = JSONObject(answer).getJSONObject("results").getJSONObject("scene")
             Log.i(TAG, "${habit.kind}: ${scene.getJSONObject("probabilities")}")
-            scene.getString("choice") == HABIT_KEY
+            scene.getString("choice") == sceneKey(habit)
         } catch (e: Exception) {
             Log.e(TAG, "Photo check failed", e)
             null
