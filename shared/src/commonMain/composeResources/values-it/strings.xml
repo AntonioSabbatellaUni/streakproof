@@ -42,6 +42,9 @@
     <string name="habit_read">Leggere 20 minuti</string>
     <string name="habit_run">Correre</string>
     <string name="habit_plant">Innaffiare le piante</string>
+    <string name="mark">Segna</string>
+    <string name="reminder">Promemoria %1$s, %2$s</string>
+    <string name="still_open">Ancora da fare oggi</string>
     <string-array name="days">
         <item>lunedì</item>
         <item>martedì</item>

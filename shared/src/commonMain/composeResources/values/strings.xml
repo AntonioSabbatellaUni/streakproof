@@ -42,6 +42,9 @@
     <string name="habit_read">Read for 20 minutes</string>
     <string name="habit_run">Go running</string>
     <string name="habit_plant">Water the plants</string>
+    <string name="mark">Mark</string>
+    <string name="reminder">Reminder %1$s, %2$s</string>
+    <string name="still_open">Still to do today</string>
     <string-array name="days">
         <item>Monday</item>
         <item>Tuesday</item>

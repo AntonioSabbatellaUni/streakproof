@@ -9,6 +9,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -45,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +91,7 @@ import io.github.antoniosabbatellauni.streakproof.generated.habit_read
 import io.github.antoniosabbatellauni.streakproof.generated.habit_run
 import io.github.antoniosabbatellauni.streakproof.generated.in_a_row
 import io.github.antoniosabbatellauni.streakproof.generated.last_weeks
+import io.github.antoniosabbatellauni.streakproof.generated.mark
 import io.github.antoniosabbatellauni.streakproof.generated.mark_done
 import io.github.antoniosabbatellauni.streakproof.generated.name
 import io.github.antoniosabbatellauni.streakproof.generated.new_habit
@@ -92,6 +99,7 @@ import io.github.antoniosabbatellauni.streakproof.generated.open
 import io.github.antoniosabbatellauni.streakproof.generated.other_days
 import io.github.antoniosabbatellauni.streakproof.generated.pick_emoji
 import io.github.antoniosabbatellauni.streakproof.generated.progress
+import io.github.antoniosabbatellauni.streakproof.generated.reminder
 import io.github.antoniosabbatellauni.streakproof.generated.reset
 import io.github.antoniosabbatellauni.streakproof.generated.reset_text
 import io.github.antoniosabbatellauni.streakproof.generated.reset_title
@@ -101,6 +109,7 @@ import io.github.antoniosabbatellauni.streakproof.generated.save
 import io.github.antoniosabbatellauni.streakproof.generated.schedule
 import io.github.antoniosabbatellauni.streakproof.generated.start_with
 import io.github.antoniosabbatellauni.streakproof.generated.starts_today
+import io.github.antoniosabbatellauni.streakproof.generated.still_open
 import io.github.antoniosabbatellauni.streakproof.generated.streak
 import io.github.antoniosabbatellauni.streakproof.generated.today
 import io.github.antoniosabbatellauni.streakproof.generated.when_
@@ -109,6 +118,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -248,7 +258,10 @@ private fun Today(
     val due = habits.filter { it.isDue(today) }.sortedBy { it.time }
     val (done, open) = due.partition { today in it.done }
     val rest = habits - due.toSet()
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    val pager = rememberPagerState { open.size }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Hidden on purpose: a long press on the title is a testing aid.
             Title(
@@ -267,37 +280,50 @@ private fun Today(
         if (due.isNotEmpty()) {
             LinearWavyProgressIndicator({ done.size.toFloat() / due.size }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
-        val next = open.firstOrNull()
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            if (next != null) {
-                Column(Modifier.clickable(onClickLabel = stringResource(Res.string.open)) { onOpen(next) }.padding(20.dp)) {
+        if (open.isNotEmpty()) {
+            HorizontalPager(
+                pager,
+                contentPadding = PaddingValues(end = if (open.size > 1) 28.dp else 0.dp),
+                pageSpacing = 8.dp,
+                verticalAlignment = Alignment.Top,
+                key = { open[it].id },
+            ) { page ->
+                val h = open[page]
+                Hero(Modifier.clickable(onClickLabel = stringResource(Res.string.open)) { onOpen(h) }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Badge(next, 72.dp, active = true)
+                        Badge(h, 72.dp, active = true)
                         Column {
-                            Text(next.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("${formatTime(next.time)}, ${streakText(next, today)}", style = MaterialTheme.typography.bodyMedium)
+                            Text(h.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(reminderText(h, today), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    BigButton(stringResource(Res.string.mark_done)) { onDone(next) }
-                }
-            } else {
-                Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Badge(if (due.isEmpty()) Icons.Add else Icons.Celebration, 112.dp, active = true)
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        if (habits.isEmpty()) stringResource(Res.string.add_habit) else if (due.isEmpty()) stringResource(Res.string.rest_day) else stringResource(Res.string.all_done),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    BigButton(stringResource(Res.string.mark_done)) { onDone(h) }
                 }
             }
+        } else {
+            Hero {
+                Badge(if (due.isEmpty()) Icons.Add else Icons.Celebration, 112.dp, active = true)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    stringResource(
+                        if (habits.isEmpty()) Res.string.add_habit else if (due.isEmpty()) Res.string.rest_day else Res.string.all_done,
+                    ),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
-        Section(null, open.drop(1), today, onOpen) { h -> TextButton({ onDone(h) }) { Text(stringResource(Res.string.done)) } }
+        // Any order is fine: the time is only a reminder. A tap brings a habit to the big card.
+        Section(
+            stringResource(Res.string.still_open),
+            open.filterIndexed { i, _ -> i != pager.currentPage.coerceAtMost(open.lastIndex) },
+            today,
+            onOpen = { h ->
+                scope.launch { scroll.animateScrollTo(0) }
+                scope.launch { pager.animateScrollToPage(open.indexOf(h)) }
+            },
+        ) { h -> FilledTonalButton({ onDone(h) }) { Text(stringResource(Res.string.mark)) } }
         Section(stringResource(Res.string.done_section), done, today, onOpen) { Icon(Icons.Check, stringResource(Res.string.done), tint = MaterialTheme.colorScheme.primary) }
         Section(stringResource(Res.string.other_days), rest, today, onOpen) {}
         if (habits.isNotEmpty()) {
@@ -389,16 +415,21 @@ private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
 }
 
 @Composable
+private fun Hero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(36.dp), MaterialTheme.colorScheme.primaryContainer) {
+        Column(modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
+    }
+
+@Composable
 private fun Section(
-    title: String?,
+    title: String,
     habits: List<Habit>,
     today: LocalDate,
     onOpen: (Habit) -> Unit,
     trailing: @Composable (Habit) -> Unit,
 ) {
     if (habits.isEmpty()) return
-    if (title == null) Spacer(Modifier.height(8.dp))
-    else Text(title, Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
+    Text(title, Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(3.dp)) {
         for (h in habits) {
             Row(
@@ -412,7 +443,7 @@ private fun Section(
                 Column(Modifier.weight(1f)) {
                     Text(h.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (h.isDue(today)) "${formatTime(h.time)}, ${streakText(h, today)}" else schedule(h),
+                        if (h.isDue(today)) reminderText(h, today) else schedule(h),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -526,6 +557,10 @@ private fun schedule(h: Habit): String {
     val days = if (h.days.size == 7) stringResource(Res.string.every_day) else h.days.sorted().joinToString(", ") { names[it - 1].take(3) }
     return stringResource(Res.string.schedule, days, formatTime(h.time)).replaceFirstChar { it.uppercase() }
 }
+
+@Composable
+private fun reminderText(h: Habit, today: LocalDate) =
+    stringResource(Res.string.reminder, formatTime(h.time), streakText(h, today))
 
 @Composable
 private fun streakText(h: Habit, today: LocalDate) = when (val n = h.streaks(today).now) {
