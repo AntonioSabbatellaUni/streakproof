@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           export VERSION_NAME="${GITHUB_REF_NAME#v}"
-          ./gradlew :androidApp:assembleRelease --no-configuration-cache --stacktrace
+          ./gradlew :shared:testAndroidHostTest :androidApp:assembleRelease --no-configuration-cache --stacktrace
           mv androidApp/build/outputs/apk/release/androidApp-release.apk streakproof.apk
       - uses: actions/upload-artifact@v4
         with:
