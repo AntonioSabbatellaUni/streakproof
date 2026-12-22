@@ -117,12 +117,12 @@ fun App(
             var proving by remember { mutableStateOf<Int?>(null) }
             val open = editing
             val proved = habits?.find { it.id == proving }
-            fun replace(h: Habit) = onChange(habits.orEmpty().map { if (it.id == h.id) h else it })
+            fun replace(new: List<Habit>) = onChange(habits.orEmpty().map { h -> new.find { it.id == h.id } ?: h })
             val viewed = habits?.find { it.id == viewing }
             when {
                 habits == null -> FirstHabits(onChange)
                 proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) {
-                    replace(proved.mark(today, it))
+                    replace(listOf(proved.mark(today, it)))
                     proving = null
                 }
                 open != null -> {
@@ -212,7 +212,7 @@ private fun Today(
     onAdd: () -> Unit,
     onOpen: (Habit) -> Unit,
     onProof: (Habit) -> Unit,
-    onChange: (Habit) -> Unit,
+    onChange: (List<Habit>) -> Unit,
     onReset: () -> Unit,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -319,7 +319,7 @@ private fun Detail(
     phone: Phone,
     habit: Habit,
     today: LocalDate,
-    onChange: (Habit) -> Unit,
+    onChange: (List<Habit>) -> Unit,
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -379,12 +379,12 @@ private fun Stat(value: Int, label: String, color: Color, modifier: Modifier) =
     }
 
 @Composable
-private fun Day(phone: Phone, day: LocalDate, habits: List<Habit>, onChange: (Habit) -> Unit, onClose: () -> Unit) =
+private fun Day(phone: Phone, day: LocalDate, habits: List<Habit>, onChange: (List<Habit>) -> Unit, onClose: () -> Unit) =
     DayDialog(
         phone,
         day,
         habits.filter { day in it.done },
-        onNote = { h, note -> onChange(h.mark(day, h.proof(day).copy(note = note))) },
+        onChange,
         onClose,
     )
 
@@ -402,7 +402,7 @@ private fun Dots(count: Int, current: Int) =
 
 /** One column per week, Monday on top. [level] goes from 0 (nothing done) to 1. A done day opens its photos. */
 @Composable
-private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: (Habit) -> Unit, level: (LocalDate) -> Float) {
+private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: (List<Habit>) -> Unit, level: (LocalDate) -> Float) {
     var opened by remember { mutableStateOf<LocalDate?>(null) }
     val colors = MaterialTheme.colorScheme
     val start = today.minus(DatePeriod(days = today.dayOfWeek.isoDayNumber - 1 + 7 * (GRID_WEEKS - 1)))

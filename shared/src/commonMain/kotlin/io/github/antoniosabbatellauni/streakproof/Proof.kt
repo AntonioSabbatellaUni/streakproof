@@ -166,10 +166,15 @@ fun ModelCard(phone: Phone) {
 
 /** Everything done on [day]: photo, habit and an optional note that can be edited. */
 @Composable
-fun DayDialog(phone: Phone, day: LocalDate, habits: List<Habit>, onNote: (Habit, String) -> Unit, onClose: () -> Unit) {
+fun DayDialog(phone: Phone, day: LocalDate, habits: List<Habit>, onChange: (List<Habit>) -> Unit, onClose: () -> Unit) {
     val notes = remember(day) { mutableStateMapOf<Int, String>() }
     fun close() {
-        for (h in habits) notes[h.id]?.let { if (it.trim() != h.proof(day).note) onNote(h, it.trim()) }
+        // All at once: a second change would start from the list before the first.
+        val changed = habits.mapNotNull { h ->
+            val note = notes[h.id]?.trim()
+            if (note == null || note == h.proof(day).note) null else h.mark(day, h.proof(day).copy(note = note))
+        }
+        if (changed.isNotEmpty()) onChange(changed)
         onClose()
     }
     Dialog({ close() }) {
