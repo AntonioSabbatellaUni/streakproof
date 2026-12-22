@@ -29,6 +29,7 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "dev"
         ndk { abiFilters += "arm64-v8a" }
     }
+    packaging { jniLibs { pickFirsts += "**/libLiteRt*.so" } } // bench only: shipped twice by litertlm
     signingConfigs {
         if (keystore != null) {
             create("release") {
