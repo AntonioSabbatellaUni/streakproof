@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import io.github.antoniosabbatellauni.streakproof.generated.*
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -553,14 +552,12 @@ private fun EditHabit(
         BigButton(stringResource(Res.string.save), enabled = h.name.isNotBlank() && h.days.isNotEmpty()) { onSave(h.copy(name = h.name.trim())) }
     }
     if (pickEmoji) {
-        Dialog({ pickEmoji = false }) {
-            Surface(Modifier.fillMaxWidth().height(480.dp), RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Box(Modifier.padding(12.dp)) {
-                    phone.EmojiPicker { e ->
-                        // A suggested name no longer fits a custom habit.
-                        h = h.copy(kind = Kind.OTHER, emoji = e, name = if (suggested.any { it.name == h.name }) "" else h.name)
-                        pickEmoji = false
-                    }
+        WideDialog({ pickEmoji = false }, Modifier.height(520.dp)) {
+            Box(Modifier.padding(12.dp)) {
+                phone.EmojiPicker { e ->
+                    // A suggested name no longer fits a custom habit.
+                    h = h.copy(kind = Kind.OTHER, emoji = e, name = if (suggested.any { it.name == h.name }) "" else h.name)
+                    pickEmoji = false
                 }
             }
         }

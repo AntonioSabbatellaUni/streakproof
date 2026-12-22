@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -56,7 +57,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
@@ -158,7 +159,9 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         try {
             val maker = decisionMaker ?: open().also { decisionMaker = it }
             val answer = maker.evaluateJson(DecisionContext(text = "", imageBytes = jpeg), sceneQuestion(habit))
-            JSONObject(answer).getJSONObject("results").getJSONObject("scene").getString("choice") == HABIT_KEY
+            val scene = JSONObject(answer).getJSONObject("results").getJSONObject("scene")
+            Log.i(TAG, "${habit.kind}: ${scene.getJSONObject("probabilities")}")
+            scene.getString("choice") == HABIT_KEY
         } catch (e: Exception) {
             Log.e(TAG, "Photo check failed", e)
             null
@@ -201,8 +204,13 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         photos.listFiles()?.forEach { if (it.name !in used) it.delete() }
     }
 
-    override fun format(date: LocalDate): String =
-        date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)).replaceFirstChar { it.uppercase() }
+    override fun format(date: LocalDate): String {
+        val day = date.toJavaLocalDate()
+        val fields = if (day.year == java.time.LocalDate.now().year) "EEEEdMMMM" else "EEEEdMMMMyyyy"
+        val locale = Locale.getDefault()
+        return day.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, fields), locale))
+            .replaceFirstChar { it.uppercase() }
+    }
 
     @Composable
     override fun camera(modifier: Modifier): Camera {

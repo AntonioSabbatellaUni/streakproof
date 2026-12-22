@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import io.github.antoniosabbatellauni.streakproof.generated.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -177,39 +178,49 @@ fun DayDialog(phone: Phone, day: LocalDate, habits: List<Habit>, onChange: (List
         if (changed.isNotEmpty()) onChange(changed)
         onClose()
     }
-    Dialog({ close() }) {
-        Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(phone.format(day), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    FilledTonalIconButton({ close() }, Modifier.size(48.dp)) { Icon(Icons.Close, stringResource(Res.string.close)) }
-                }
-                for (h in habits) {
-                    val proof = h.proof(day)
-                    proof.photo?.let { Photo(phone, it, 1024, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp))) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Badge(h, 48.dp, active = proof.verified)
-                        Column {
-                            Text(h.name, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                stringResource(if (proof.verified) Res.string.verified else Res.string.by_hand),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+    WideDialog({ close() }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(phone.format(day), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                FilledTonalIconButton({ close() }, Modifier.size(48.dp)) { Icon(Icons.Close, stringResource(Res.string.close)) }
+            }
+            for (h in habits) {
+                val proof = h.proof(day)
+                proof.photo?.let { Photo(phone, it, 1024, Modifier.fillMaxWidth().aspectRatio(4 / 3f).clip(RoundedCornerShape(20.dp))) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Badge(h, 48.dp, active = proof.verified)
+                    Column {
+                        Text(h.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(if (proof.verified) Res.string.verified else Res.string.by_hand),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    OutlinedTextField(
-                        notes[h.id] ?: proof.note,
-                        { notes[h.id] = it },
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(Res.string.note)) },
-                        shape = RoundedCornerShape(18.dp),
-                    )
                 }
+                OutlinedTextField(
+                    notes[h.id] ?: proof.note,
+                    { notes[h.id] = it },
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.note)) },
+                    shape = RoundedCornerShape(18.dp),
+                )
             }
         }
     }
 }
+
+/** As wide as the cards of the page behind it. */
+@Composable
+fun WideDialog(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier.padding(16.dp).fillMaxWidth(),
+            RoundedCornerShape(32.dp),
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            content = content,
+        )
+    }
 
 @Composable
 fun Photo(phone: Phone, name: String, maxSize: Int, modifier: Modifier) {
