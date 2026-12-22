@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.mediapipe.decision)
+    implementation(libs.litertlm) // bench only
 }
 
 // Set only by the release workflow; without it the release APK is left unsigned.

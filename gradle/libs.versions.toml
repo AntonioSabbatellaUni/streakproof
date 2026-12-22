@@ -7,12 +7,14 @@ androidx-activity = "1.13.0"
 compose-multiplatform = "1.13.0"
 kotlin = "2.4.10"
 mediapipe-decision = "1.5.0"
+litertlm = "0.21.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform" }
 mediapipe-decision = { module = "com.google.mediapipe:tasks-decision", version.ref = "mediapipe-decision" }
+litertlm = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

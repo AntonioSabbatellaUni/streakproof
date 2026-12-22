@@ -16,6 +16,7 @@
             </intent-filter>
         </activity>
         <activity android:exported="true" android:name=".PhotoBenchActivity" />
+        <activity android:exported="true" android:name=".GemmaBenchActivity" />
 
         <!-- GPU inference -->
         <uses-native-library android:name="libvndksupport.so" android:required="false" />
