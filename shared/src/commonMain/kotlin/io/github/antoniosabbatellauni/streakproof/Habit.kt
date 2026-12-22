@@ -42,12 +42,13 @@ data class Streaks(val now: Int, val best: Int)
 
 val everyDay = (1..7).toSet()
 
+/** Names come from the translations. */
 val suggested = listOf(
-    Habit(1, "Rifare il letto", Kind.BED, everyDay, 8 * 60),
-    Habit(2, "Colazione sana", Kind.FOOD, everyDay, 8 * 60 + 30),
-    Habit(3, "Leggere 20 minuti", Kind.READ, everyDay, 21 * 60),
-    Habit(4, "Correre", Kind.RUN, setOf(1, 3, 5), 18 * 60),
-    Habit(5, "Innaffiare le piante", Kind.PLANT, setOf(7), 10 * 60),
+    Habit(1, "", Kind.BED, everyDay, 8 * 60),
+    Habit(2, "", Kind.FOOD, everyDay, 8 * 60 + 30),
+    Habit(3, "", Kind.READ, everyDay, 21 * 60),
+    Habit(4, "", Kind.RUN, setOf(1, 3, 5), 18 * 60),
+    Habit(5, "", Kind.PLANT, setOf(7), 10 * 60),
 )
 
 fun formatTime(minutes: Int) = "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}"

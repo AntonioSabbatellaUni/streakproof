@@ -59,13 +59,59 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import io.github.antoniosabbatellauni.streakproof.generated.Res
+import io.github.antoniosabbatellauni.streakproof.generated.active_days
+import io.github.antoniosabbatellauni.streakproof.generated.add_habit
+import io.github.antoniosabbatellauni.streakproof.generated.all_done
+import io.github.antoniosabbatellauni.streakproof.generated.best
+import io.github.antoniosabbatellauni.streakproof.generated.cancel
+import io.github.antoniosabbatellauni.streakproof.generated.change_time
+import io.github.antoniosabbatellauni.streakproof.generated.close
+import io.github.antoniosabbatellauni.streakproof.generated.days
+import io.github.antoniosabbatellauni.streakproof.generated.delete
+import io.github.antoniosabbatellauni.streakproof.generated.delete_habit
+import io.github.antoniosabbatellauni.streakproof.generated.delete_text
+import io.github.antoniosabbatellauni.streakproof.generated.delete_title
+import io.github.antoniosabbatellauni.streakproof.generated.done
+import io.github.antoniosabbatellauni.streakproof.generated.done_section
+import io.github.antoniosabbatellauni.streakproof.generated.edit
+import io.github.antoniosabbatellauni.streakproof.generated.every_day
+import io.github.antoniosabbatellauni.streakproof.generated.first_hint
+import io.github.antoniosabbatellauni.streakproof.generated.first_title
+import io.github.antoniosabbatellauni.streakproof.generated.habit_bed
+import io.github.antoniosabbatellauni.streakproof.generated.habit_food
+import io.github.antoniosabbatellauni.streakproof.generated.habit_plant
+import io.github.antoniosabbatellauni.streakproof.generated.habit_read
+import io.github.antoniosabbatellauni.streakproof.generated.habit_run
+import io.github.antoniosabbatellauni.streakproof.generated.in_a_row
+import io.github.antoniosabbatellauni.streakproof.generated.last_weeks
+import io.github.antoniosabbatellauni.streakproof.generated.mark_done
+import io.github.antoniosabbatellauni.streakproof.generated.name
+import io.github.antoniosabbatellauni.streakproof.generated.new_habit
+import io.github.antoniosabbatellauni.streakproof.generated.open
+import io.github.antoniosabbatellauni.streakproof.generated.other_days
+import io.github.antoniosabbatellauni.streakproof.generated.pick_emoji
+import io.github.antoniosabbatellauni.streakproof.generated.progress
+import io.github.antoniosabbatellauni.streakproof.generated.reset
+import io.github.antoniosabbatellauni.streakproof.generated.reset_text
+import io.github.antoniosabbatellauni.streakproof.generated.reset_title
+import io.github.antoniosabbatellauni.streakproof.generated.reset_today
+import io.github.antoniosabbatellauni.streakproof.generated.rest_day
+import io.github.antoniosabbatellauni.streakproof.generated.save
+import io.github.antoniosabbatellauni.streakproof.generated.schedule
+import io.github.antoniosabbatellauni.streakproof.generated.start_with
+import io.github.antoniosabbatellauni.streakproof.generated.starts_today
+import io.github.antoniosabbatellauni.streakproof.generated.streak
+import io.github.antoniosabbatellauni.streakproof.generated.today
+import io.github.antoniosabbatellauni.streakproof.generated.when_
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-
-// shortcut: Italian only, move the texts to resources before adding a second language
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_FIRST_HABITS = 3
 private const val GRID_WEEKS = 16
@@ -79,6 +125,20 @@ private val Kind.icon: ImageVector
         Kind.READ -> Icons.Book
         Kind.OTHER -> Icons.Edit
     }
+
+private val Kind.suggestedName: StringResource?
+    get() = when (this) {
+        Kind.BED -> Res.string.habit_bed
+        Kind.FOOD -> Res.string.habit_food
+        Kind.RUN -> Res.string.habit_run
+        Kind.PLANT -> Res.string.habit_plant
+        Kind.READ -> Res.string.habit_read
+        Kind.OTHER -> null
+    }
+
+/** The suggested habits, named in the language of the phone. */
+@Composable
+private fun suggestedHabits() = suggested.map { h -> h.copy(name = h.kind.suggestedName?.let { stringResource(it) }.orEmpty()) }
 
 /** [habits] is null until the first ones are chosen. [onBack] installs the system back handler, [emojiPicker] shows the system one. */
 @Composable
@@ -135,13 +195,14 @@ fun App(
 
 @Composable
 private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
+    val suggested = suggestedHabits()
     var chosen by remember { mutableStateOf(emptySet<Int>()) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(24.dp))
-            Title("Con cosa\ninizi?")
+            Title(stringResource(Res.string.first_title))
             Text(
-                "Scegline da una a tre. Poi puoi cambiarle.",
+                stringResource(Res.string.first_hint),
                 Modifier.padding(top = 8.dp, bottom = 24.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -168,7 +229,7 @@ private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
                 }
             }
         }
-        BigButton(if (chosen.size == 1) "Inizia con una" else "Inizia con ${chosen.size}", enabled = chosen.isNotEmpty()) {
+        BigButton(stringResource(Res.string.start_with, chosen.size), enabled = chosen.isNotEmpty()) {
             onStart(suggested.filter { it.id in chosen })
         }
     }
@@ -191,17 +252,17 @@ private fun Today(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Hidden on purpose: a long press on the title is a testing aid.
             Title(
-                "Oggi",
+                stringResource(Res.string.today),
                 Modifier.weight(1f).combinedClickable(
                     interactionSource = null,
                     indication = null,
-                    onLongClickLabel = "Azzera oggi",
+                    onLongClickLabel = stringResource(Res.string.reset_today),
                     onLongClick = { confirmReset = true },
                     onClick = {},
                 ),
             )
-            if (due.isNotEmpty()) Text("${done.size} di ${due.size}", style = MaterialTheme.typography.titleMedium)
-            FilledTonalIconButton(onAdd, Modifier.size(48.dp)) { Icon(Icons.Add, "Nuova abitudine") }
+            if (due.isNotEmpty()) Text(stringResource(Res.string.progress, done.size, due.size), style = MaterialTheme.typography.titleMedium)
+            FilledTonalIconButton(onAdd, Modifier.size(48.dp)) { Icon(Icons.Add, stringResource(Res.string.new_habit)) }
         }
         if (due.isNotEmpty()) {
             LinearWavyProgressIndicator({ done.size.toFloat() / due.size }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
@@ -213,7 +274,7 @@ private fun Today(
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             if (next != null) {
-                Column(Modifier.clickable(onClickLabel = "Apri") { onOpen(next) }.padding(20.dp)) {
+                Column(Modifier.clickable(onClickLabel = stringResource(Res.string.open)) { onOpen(next) }.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Badge(next, 72.dp, active = true)
                         Column {
@@ -222,23 +283,23 @@ private fun Today(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    BigButton("Segna come fatta") { onDone(next) }
+                    BigButton(stringResource(Res.string.mark_done)) { onDone(next) }
                 }
             } else {
                 Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Badge(if (due.isEmpty()) Icons.Add else Icons.Celebration, 112.dp, active = true)
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        if (habits.isEmpty()) "Aggiungi un'abitudine" else if (due.isEmpty()) "Oggi riposo" else "Tutto fatto",
+                        if (habits.isEmpty()) stringResource(Res.string.add_habit) else if (due.isEmpty()) stringResource(Res.string.rest_day) else stringResource(Res.string.all_done),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
         }
-        Section(null, open.drop(1), today, onOpen) { h -> TextButton({ onDone(h) }) { Text("Fatta") } }
-        Section("Fatte", done, today, onOpen) { Icon(Icons.Check, "Fatta", tint = MaterialTheme.colorScheme.primary) }
-        Section("Altri giorni", rest, today, onOpen) {}
+        Section(null, open.drop(1), today, onOpen) { h -> TextButton({ onDone(h) }) { Text(stringResource(Res.string.done)) } }
+        Section(stringResource(Res.string.done_section), done, today, onOpen) { Icon(Icons.Check, stringResource(Res.string.done), tint = MaterialTheme.colorScheme.primary) }
+        Section(stringResource(Res.string.other_days), rest, today, onOpen) {}
         if (habits.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
             Grid(today) { day ->
@@ -250,10 +311,10 @@ private fun Today(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            confirmButton = { TextButton({ onReset(); confirmReset = false }) { Text("Azzera") } },
-            dismissButton = { TextButton({ confirmReset = false }) { Text("Annulla") } },
-            title = { Text("Azzerare oggi?") },
-            text = { Text("Le abitudini di oggi tornano da fare. Gli altri giorni restano.") },
+            confirmButton = { TextButton({ onReset(); confirmReset = false }) { Text(stringResource(Res.string.reset)) } },
+            dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(Res.string.cancel)) } },
+            title = { Text(stringResource(Res.string.reset_title)) },
+            text = { Text(stringResource(Res.string.reset_text)) },
         )
     }
 }
@@ -264,8 +325,8 @@ private fun Detail(habit: Habit, today: LocalDate, onEdit: () -> Unit, onClose: 
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Title(habit.name, Modifier.weight(1f))
-            FilledTonalIconButton(onEdit, Modifier.size(48.dp)) { Icon(Icons.Edit, "Modifica") }
-            FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, "Chiudi") }
+            FilledTonalIconButton(onEdit, Modifier.size(48.dp)) { Icon(Icons.Edit, stringResource(Res.string.edit)) }
+            FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, stringResource(Res.string.close)) }
         }
         Text(
             schedule(habit),
@@ -274,8 +335,8 @@ private fun Detail(habit: Habit, today: LocalDate, onEdit: () -> Unit, onClose: 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(streaks.now, "di fila", MaterialTheme.colorScheme.primaryContainer, Modifier.weight(1.6f))
-            Stat(streaks.best, "record", MaterialTheme.colorScheme.surfaceContainerHigh, Modifier.weight(1f))
+            Stat(streaks.now, stringResource(Res.string.in_a_row), MaterialTheme.colorScheme.primaryContainer, Modifier.weight(1.6f))
+            Stat(streaks.best, stringResource(Res.string.best), MaterialTheme.colorScheme.surfaceContainerHigh, Modifier.weight(1f))
         }
         Spacer(Modifier.height(20.dp))
         Grid(today) { if (it in habit.done) 1f else 0f }
@@ -298,11 +359,12 @@ private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
     val start = today.minus(DatePeriod(days = today.dayOfWeek.isoDayNumber - 1 + 7 * (GRID_WEEKS - 1)))
     val weeks = List(GRID_WEEKS) { w -> List(7) { start.plus(DatePeriod(days = w * 7 + it)) } }
     val active = weeks.flatten().count { it <= today && level(it) > 0 }
+    val label = stringResource(Res.string.active_days, active)
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainer) {
         Column(Modifier.padding(16.dp)) {
-            Text("Ultime $GRID_WEEKS settimane", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.last_weeks, GRID_WEEKS), style = MaterialTheme.typography.titleSmall)
             Row(
-                Modifier.padding(top = 12.dp).semantics { contentDescription = "Giorni con qualcosa di fatto: $active" },
+                Modifier.padding(top = 12.dp).semantics { contentDescription = label },
                 Arrangement.spacedBy(4.dp),
             ) {
                 for (week in weeks) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
@@ -340,7 +402,7 @@ private fun Section(
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable(onClickLabel = "Apri") { onOpen(h) }.padding(12.dp),
+                    .clickable(onClickLabel = stringResource(Res.string.open)) { onOpen(h) }.padding(12.dp),
                 Arrangement.spacedBy(12.dp),
                 Alignment.CenterVertically,
             ) {
@@ -368,6 +430,7 @@ private fun EditHabit(
     onSave: (Habit) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val suggested = suggestedHabits()
     var pickEmoji by remember { mutableStateOf(false) }
     var h by remember { mutableStateOf(habit) }
     var pickTime by remember { mutableStateOf(false) }
@@ -375,8 +438,8 @@ private fun EditHabit(
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Title(if (isNew) "Nuova abitudine" else "Modifica", Modifier.weight(1f))
-                FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, "Chiudi") }
+                Title(if (isNew) stringResource(Res.string.new_habit) else stringResource(Res.string.edit), Modifier.weight(1f))
+                FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, stringResource(Res.string.close)) }
             }
             Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(6.dp)) {
                 for (s in suggested) {
@@ -386,7 +449,7 @@ private fun EditHabit(
                         h = h.copy(kind = s.kind, emoji = null, name = if (keep) h.name else s.name)
                     }) { Icon(s.kind.icon, null) }
                 }
-                Toggle(h.kind == Kind.OTHER, "Scegli un'emoji", Modifier.weight(1f).height(56.dp), Role.RadioButton, { pickEmoji = true }) {
+                Toggle(h.kind == Kind.OTHER, stringResource(Res.string.pick_emoji), Modifier.weight(1f).height(56.dp), Role.RadioButton, { pickEmoji = true }) {
                     h.emoji?.let { Text(it, fontSize = 24.sp) } ?: Icon(Icons.Edit, null)
                 }
             }
@@ -394,13 +457,13 @@ private fun EditHabit(
                 h.name,
                 { h = h.copy(name = it) },
                 Modifier.fillMaxWidth(),
-                label = { Text("Nome") },
+                label = { Text(stringResource(Res.string.name)) },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
             )
-            Text("Quando", Modifier.padding(top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.when_), Modifier.padding(top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((i, day) in dayNames.withIndex()) {
+                for ((i, day) in dayNames().withIndex()) {
                     Toggle(i + 1 in h.days, day, Modifier.weight(1f).height(48.dp), Role.Checkbox, {
                         h = h.copy(days = if (i + 1 in h.days) h.days - (i + 1) else h.days + (i + 1))
                     }) { Text(day.take(1).uppercase()) }
@@ -408,16 +471,16 @@ private fun EditHabit(
             }
             Row(
                 Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .clickable(onClickLabel = "Cambia ora") { pickTime = true }.padding(8.dp),
+                    .clickable(onClickLabel = stringResource(Res.string.change_time)) { pickTime = true }.padding(8.dp),
                 Arrangement.SpaceBetween,
                 Alignment.CenterVertically,
             ) {
                 Text(formatTime(h.time), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold)
                 Icon(Icons.Edit, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!isNew) TextButton({ confirmDelete = true }) { Text("Elimina abitudine", color = MaterialTheme.colorScheme.error) }
+            if (!isNew) TextButton({ confirmDelete = true }) { Text(stringResource(Res.string.delete_habit), color = MaterialTheme.colorScheme.error) }
         }
-        BigButton("Salva", enabled = h.name.isNotBlank() && h.days.isNotEmpty()) { onSave(h.copy(name = h.name.trim())) }
+        BigButton(stringResource(Res.string.save), enabled = h.name.isNotBlank() && h.days.isNotEmpty()) { onSave(h.copy(name = h.name.trim())) }
     }
     if (pickEmoji) {
         Dialog({ pickEmoji = false }) {
@@ -437,32 +500,35 @@ private fun EditHabit(
         AlertDialog(
             onDismissRequest = { pickTime = false },
             confirmButton = { TextButton({ h = h.copy(time = state.hour * 60 + state.minute); pickTime = false }) { Text("OK") } },
-            dismissButton = { TextButton({ pickTime = false }) { Text("Annulla") } },
+            dismissButton = { TextButton({ pickTime = false }) { Text(stringResource(Res.string.cancel)) } },
             text = { TimePicker(state) },
         )
     }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            confirmButton = { TextButton(onDelete) { Text("Elimina", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text("Annulla") } },
-            title = { Text("Eliminare ${habit.name}?") },
-            text = { Text("Perdi anche i giorni già segnati.") },
+            confirmButton = { TextButton(onDelete) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(Res.string.cancel)) } },
+            title = { Text(stringResource(Res.string.delete_title, habit.name)) },
+            text = { Text(stringResource(Res.string.delete_text)) },
         )
     }
 }
 
-private val dayNames = listOf("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
+@Composable
+private fun dayNames() = stringArrayResource(Res.array.days)
 
+@Composable
 private fun schedule(h: Habit): String {
-    val days = if (h.days.size == 7) "Ogni giorno" else h.days.sorted().joinToString(", ") { dayNames[it - 1].take(3) }
-    return "$days alle ${formatTime(h.time)}".replaceFirstChar { it.uppercase() }
+    val names = dayNames()
+    val days = if (h.days.size == 7) stringResource(Res.string.every_day) else h.days.sorted().joinToString(", ") { names[it - 1].take(3) }
+    return stringResource(Res.string.schedule, days, formatTime(h.time)).replaceFirstChar { it.uppercase() }
 }
 
+@Composable
 private fun streakText(h: Habit, today: LocalDate) = when (val n = h.streaks(today).now) {
-    0 -> "si comincia oggi"
-    1 -> "1 di fila"
-    else -> "$n di fila"
+    0 -> stringResource(Res.string.starts_today)
+    else -> stringResource(Res.string.streak, n)
 }
 
 @Composable
