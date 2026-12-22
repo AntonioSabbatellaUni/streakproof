@@ -26,6 +26,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "dev"
+        ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
         if (keystore != null) {
