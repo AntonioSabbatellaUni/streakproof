@@ -3,11 +3,11 @@ package io.github.antoniosabbatellauni.streakproof
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-enum class Kind { BED, FOOD, RUN, PLANT, READ }
+enum class Kind { BED, FOOD, RUN, PLANT, READ, OTHER }
 
 @Serializable
 data class Habit(
@@ -19,21 +19,26 @@ data class Habit(
     /** Reminder, in minutes after midnight. */
     val time: Int,
     val done: Set<LocalDate> = emptySet(),
+    /** Shown instead of the icon, only for [Kind.OTHER]. */
+    val emoji: String? = null,
 ) {
     fun isDue(date: LocalDate) = date.dayOfWeek.isoDayNumber in days
 
-    /** Due days done in a row. Today still open does not break the streak. */
-    fun streak(today: LocalDate): Int {
-        val first = done.minOrNull() ?: return 0
-        var n = if (today in done) 1 else 0
-        var day = today.minus(DatePeriod(days = 1))
-        while (day >= first) {
-            if (day in done) n++ else if (isDue(day)) break
-            day = day.minus(DatePeriod(days = 1))
+    /** Due days done in a row, now and at best. Today still open does not break the streak. */
+    fun streaks(today: LocalDate): Streaks {
+        var day = done.minOrNull() ?: return Streaks(0, 0)
+        var now = 0
+        var best = 0
+        while (day <= today) {
+            if (day in done) now++ else if (isDue(day) && day != today) now = 0
+            best = maxOf(best, now)
+            day = day.plus(DatePeriod(days = 1))
         }
-        return n
+        return Streaks(now, best)
     }
 }
+
+data class Streaks(val now: Int, val best: Int)
 
 val everyDay = (1..7).toSet()
 

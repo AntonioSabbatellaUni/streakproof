@@ -7,11 +7,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.emoji2.emojipicker.EmojiPickerView
 import kotlinx.datetime.toKotlinLocalDate
 import java.io.File
 
@@ -34,6 +38,12 @@ class MainActivity : ComponentActivity() {
                 habits,
                 onChange = ::save,
                 onBack = { BackHandler(onBack = it) },
+                emojiPicker = { onPick ->
+                    AndroidView(
+                        { EmojiPickerView(it).apply { setOnEmojiPickedListener { e -> onPick(e.emoji) } } },
+                        Modifier.fillMaxSize(),
+                    )
+                },
             )
         }
     }

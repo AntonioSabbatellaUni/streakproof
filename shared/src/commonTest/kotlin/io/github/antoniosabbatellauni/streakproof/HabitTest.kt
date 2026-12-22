@@ -11,27 +11,32 @@ class HabitTest {
 
     @Test
     fun openTodayKeepsTheStreak() {
-        assertEquals(2, habit(everyDay, 20, 21).streak(d(22)))
-        assertEquals(3, habit(everyDay, 20, 21, 22).streak(d(22)))
+        assertEquals(2, habit(everyDay, 20, 21).streaks(d(22)).now)
+        assertEquals(3, habit(everyDay, 20, 21, 22).streaks(d(22)).now)
     }
 
     @Test
     fun missedDayBreaksTheStreak() {
-        assertEquals(0, habit(everyDay, 19, 20).streak(d(22)))
-        assertEquals(1, habit(everyDay, 19, 20, 22).streak(d(22)))
-        assertEquals(0, habit(everyDay).streak(d(22)))
+        assertEquals(0, habit(everyDay, 19, 20).streaks(d(22)).now)
+        assertEquals(1, habit(everyDay, 19, 20, 22).streaks(d(22)).now)
+        assertEquals(0, habit(everyDay).streaks(d(22)).now)
     }
 
     @Test
     fun daysOffDoNotBreakTheStreak() {
         // Monday, Wednesday, Friday: 16, 18 and 21 December
-        assertEquals(3, habit(setOf(1, 3, 5), 16, 18, 21).streak(d(22)))
-        assertEquals(1, habit(setOf(1, 3, 5), 16, 21).streak(d(22)))
+        assertEquals(3, habit(setOf(1, 3, 5), 16, 18, 21).streaks(d(22)).now)
+        assertEquals(1, habit(setOf(1, 3, 5), 16, 21).streaks(d(22)).now)
+    }
+
+    @Test
+    fun bestStreakIsKept() {
+        assertEquals(Streaks(1, 3), habit(everyDay, 10, 11, 12, 22).streaks(d(22)))
     }
 
     @Test
     fun savedHabitsReadBackEqual() {
-        val habits = suggested + habit(setOf(2), 1, 8)
+        val habits = suggested + habit(setOf(2), 1, 8).copy(kind = Kind.OTHER, emoji = "🎸")
         assertEquals(habits, decodeHabits(encodeHabits(habits)))
     }
 }

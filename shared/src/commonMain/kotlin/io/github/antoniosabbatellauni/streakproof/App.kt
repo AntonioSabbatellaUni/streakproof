@@ -3,12 +3,15 @@
 package io.github.antoniosabbatellauni.streakproof
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialShapes
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,11 +57,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 // shortcut: Italian only, move the texts to resources before adding a second language
 
 private const val MAX_FIRST_HABITS = 3
+private const val GRID_WEEKS = 16
 
 private val Kind.icon: ImageVector
     get() = when (this) {
@@ -67,9 +77,10 @@ private val Kind.icon: ImageVector
         Kind.RUN -> Icons.Run
         Kind.PLANT -> Icons.Plant
         Kind.READ -> Icons.Book
+        Kind.OTHER -> Icons.Edit
     }
 
-/** [habits] is null until the first ones are chosen. [onBack] installs the system back handler. */
+/** [habits] is null until the first ones are chosen. [onBack] installs the system back handler, [emojiPicker] shows the system one. */
 @Composable
 fun App(
     colors: ColorScheme,
@@ -77,11 +88,14 @@ fun App(
     habits: List<Habit>?,
     onChange: (List<Habit>) -> Unit,
     onBack: @Composable (() -> Unit) -> Unit,
+    emojiPicker: @Composable ((String) -> Unit) -> Unit,
 ) {
     MaterialExpressiveTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize()) {
             var editing by remember { mutableStateOf<Habit?>(null) }
+            var viewing by remember { mutableStateOf<Int?>(null) }
             val open = editing
+            val viewed = habits?.find { it.id == viewing }
             when {
                 habits == null -> FirstHabits(onChange)
                 open != null -> {
@@ -90,6 +104,7 @@ fun App(
                     EditHabit(
                         open,
                         isNew,
+                        emojiPicker,
                         onClose = { editing = null },
                         onSave = { h ->
                             onChange(if (isNew) habits + h else habits.map { if (it.id == h.id) h else it })
@@ -101,12 +116,17 @@ fun App(
                         },
                     )
                 }
+                viewed != null -> {
+                    onBack { viewing = null }
+                    Detail(viewed, today, onEdit = { editing = viewed }, onClose = { viewing = null })
+                }
                 else -> Today(
                     habits,
                     today,
                     onAdd = { editing = Habit((habits.maxOfOrNull { it.id } ?: 0) + 1, "", Kind.READ, everyDay, 21 * 60) },
-                    onOpen = { editing = it },
+                    onOpen = { viewing = it.id },
                     onDone = { h -> onChange(habits.map { if (it.id == h.id) h.copy(done = h.done + today) else it }) },
+                    onReset = { onChange(habits.map { it.copy(done = it.done - today) }) },
                 )
             }
         }
@@ -139,7 +159,7 @@ private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
                     Alignment.CenterVertically,
                 ) {
                     val text = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .38f)
-                    Badge(h.kind.icon, 48.dp, active = on)
+                    Badge(h, 48.dp, active = on)
                     Column(Modifier.weight(1f)) {
                         Text(h.name, style = MaterialTheme.typography.titleMedium, color = text)
                         Text(schedule(h), style = MaterialTheme.typography.bodyMedium, color = text)
@@ -161,13 +181,25 @@ private fun Today(
     onAdd: () -> Unit,
     onOpen: (Habit) -> Unit,
     onDone: (Habit) -> Unit,
+    onReset: () -> Unit,
 ) {
+    var confirmReset by remember { mutableStateOf(false) }
     val due = habits.filter { it.isDue(today) }.sortedBy { it.time }
     val (done, open) = due.partition { today in it.done }
     val rest = habits - due.toSet()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Title("Oggi", Modifier.weight(1f))
+            // Hidden on purpose: a long press on the title is a testing aid.
+            Title(
+                "Oggi",
+                Modifier.weight(1f).combinedClickable(
+                    interactionSource = null,
+                    indication = null,
+                    onLongClickLabel = "Azzera oggi",
+                    onLongClick = { confirmReset = true },
+                    onClick = {},
+                ),
+            )
             if (due.isNotEmpty()) Text("${done.size} di ${due.size}", style = MaterialTheme.typography.titleMedium)
             FilledTonalIconButton(onAdd, Modifier.size(48.dp)) { Icon(Icons.Add, "Nuova abitudine") }
         }
@@ -181,9 +213,9 @@ private fun Today(
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             if (next != null) {
-                Column(Modifier.clickable(onClickLabel = "Modifica") { onOpen(next) }.padding(20.dp)) {
+                Column(Modifier.clickable(onClickLabel = "Apri") { onOpen(next) }.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Badge(next.kind.icon, 72.dp, active = true)
+                        Badge(next, 72.dp, active = true)
                         Column {
                             Text(next.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text("${formatTime(next.time)}, ${streakText(next, today)}", style = MaterialTheme.typography.bodyMedium)
@@ -207,6 +239,88 @@ private fun Today(
         Section(null, open.drop(1), today, onOpen) { h -> TextButton({ onDone(h) }) { Text("Fatta") } }
         Section("Fatte", done, today, onOpen) { Icon(Icons.Check, "Fatta", tint = MaterialTheme.colorScheme.primary) }
         Section("Altri giorni", rest, today, onOpen) {}
+        if (habits.isNotEmpty()) {
+            Spacer(Modifier.height(20.dp))
+            Grid(today) { day ->
+                val done = habits.count { day in it.done }
+                done.toFloat() / maxOf(done, habits.count { it.isDue(day) }, 1)
+            }
+        }
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            confirmButton = { TextButton({ onReset(); confirmReset = false }) { Text("Azzera") } },
+            dismissButton = { TextButton({ confirmReset = false }) { Text("Annulla") } },
+            title = { Text("Azzerare oggi?") },
+            text = { Text("Le abitudini di oggi tornano da fare. Gli altri giorni restano.") },
+        )
+    }
+}
+
+@Composable
+private fun Detail(habit: Habit, today: LocalDate, onEdit: () -> Unit, onClose: () -> Unit) {
+    val streaks = habit.streaks(today)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title(habit.name, Modifier.weight(1f))
+            FilledTonalIconButton(onEdit, Modifier.size(48.dp)) { Icon(Icons.Edit, "Modifica") }
+            FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, "Chiudi") }
+        }
+        Text(
+            schedule(habit),
+            Modifier.padding(top = 4.dp, bottom = 20.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat(streaks.now, "di fila", MaterialTheme.colorScheme.primaryContainer, Modifier.weight(1.6f))
+            Stat(streaks.best, "record", MaterialTheme.colorScheme.surfaceContainerHigh, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(20.dp))
+        Grid(today) { if (it in habit.done) 1f else 0f }
+    }
+}
+
+@Composable
+private fun Stat(value: Int, label: String, color: Color, modifier: Modifier) =
+    Surface(modifier, RoundedCornerShape(28.dp), color) {
+        Column(Modifier.padding(20.dp)) {
+            Text("$value", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold)
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+/** One column per week, Monday on top. [level] goes from 0 (nothing done) to 1. */
+@Composable
+private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
+    val colors = MaterialTheme.colorScheme
+    val start = today.minus(DatePeriod(days = today.dayOfWeek.isoDayNumber - 1 + 7 * (GRID_WEEKS - 1)))
+    val weeks = List(GRID_WEEKS) { w -> List(7) { start.plus(DatePeriod(days = w * 7 + it)) } }
+    val active = weeks.flatten().count { it <= today && level(it) > 0 }
+    Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainer) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Ultime $GRID_WEEKS settimane", style = MaterialTheme.typography.titleSmall)
+            Row(
+                Modifier.padding(top = 12.dp).semantics { contentDescription = "Giorni con qualcosa di fatto: $active" },
+                Arrangement.spacedBy(4.dp),
+            ) {
+                for (week in weeks) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                    for (day in week) {
+                        val shape = RoundedCornerShape(5.dp)
+                        val n = level(day)
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f).background(
+                                if (day > today) Color.Transparent
+                                else if (n > 0) colors.primary.copy(alpha = .3f + .7f * n)
+                                else colors.surfaceContainerHighest,
+                                shape,
+                            ).then(if (day == today) Modifier.border(1.5.dp, colors.onSurface, shape) else Modifier),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -226,11 +340,11 @@ private fun Section(
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable(onClickLabel = "Modifica") { onOpen(h) }.padding(12.dp),
+                    .clickable(onClickLabel = "Apri") { onOpen(h) }.padding(12.dp),
                 Arrangement.spacedBy(12.dp),
                 Alignment.CenterVertically,
             ) {
-                Badge(h.kind.icon, 48.dp, active = false)
+                Badge(h, 48.dp, active = false)
                 Column(Modifier.weight(1f)) {
                     Text(h.name, style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -246,21 +360,34 @@ private fun Section(
 }
 
 @Composable
-private fun EditHabit(habit: Habit, isNew: Boolean, onClose: () -> Unit, onSave: (Habit) -> Unit, onDelete: () -> Unit) {
+private fun EditHabit(
+    habit: Habit,
+    isNew: Boolean,
+    emojiPicker: @Composable ((String) -> Unit) -> Unit,
+    onClose: () -> Unit,
+    onSave: (Habit) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var pickEmoji by remember { mutableStateOf(false) }
     var h by remember { mutableStateOf(habit) }
     var pickTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            IconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, "Chiudi") }
-            Title(if (isNew) "Nuova abitudine" else "Modifica")
-            Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Title(if (isNew) "Nuova abitudine" else "Modifica", Modifier.weight(1f))
+                FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, "Chiudi") }
+            }
+            Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(6.dp)) {
                 for (s in suggested) {
                     Toggle(s.kind == h.kind, s.name, Modifier.weight(1f).height(56.dp), Role.RadioButton, {
                         // Keep a name the user typed, replace an empty or suggested one.
                         val keep = h.name.isNotBlank() && suggested.none { it.name == h.name }
-                        h = h.copy(kind = s.kind, name = if (keep) h.name else s.name)
+                        h = h.copy(kind = s.kind, emoji = null, name = if (keep) h.name else s.name)
                     }) { Icon(s.kind.icon, null) }
+                }
+                Toggle(h.kind == Kind.OTHER, "Scegli un'emoji", Modifier.weight(1f).height(56.dp), Role.RadioButton, { pickEmoji = true }) {
+                    h.emoji?.let { Text(it, fontSize = 24.sp) } ?: Icon(Icons.Edit, null)
                 }
             }
             OutlinedTextField(
@@ -292,6 +419,19 @@ private fun EditHabit(habit: Habit, isNew: Boolean, onClose: () -> Unit, onSave:
         }
         BigButton("Salva", enabled = h.name.isNotBlank() && h.days.isNotEmpty()) { onSave(h.copy(name = h.name.trim())) }
     }
+    if (pickEmoji) {
+        Dialog({ pickEmoji = false }) {
+            Surface(Modifier.fillMaxWidth().height(480.dp), RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Box(Modifier.padding(12.dp)) {
+                    emojiPicker { e ->
+                        // A suggested name no longer fits a custom habit.
+                        h = h.copy(kind = Kind.OTHER, emoji = e, name = if (suggested.any { it.name == h.name }) "" else h.name)
+                        pickEmoji = false
+                    }
+                }
+            }
+        }
+    }
     if (pickTime) {
         val state = rememberTimePickerState(h.time / 60, h.time % 60, is24Hour = true)
         AlertDialog(
@@ -319,7 +459,7 @@ private fun schedule(h: Habit): String {
     return "$days alle ${formatTime(h.time)}".replaceFirstChar { it.uppercase() }
 }
 
-private fun streakText(h: Habit, today: LocalDate) = when (val n = h.streak(today)) {
+private fun streakText(h: Habit, today: LocalDate) = when (val n = h.streaks(today).now) {
     0 -> "si comincia oggi"
     1 -> "1 di fila"
     else -> "$n di fila"
@@ -336,7 +476,10 @@ private fun BigButton(text: String, enabled: Boolean = true, onClick: () -> Unit
     }
 
 @Composable
-private fun Badge(icon: ImageVector, size: Dp, active: Boolean) {
+private fun Badge(habit: Habit, size: Dp, active: Boolean) = Badge(habit.kind.icon, size, active, habit.emoji)
+
+@Composable
+private fun Badge(icon: ImageVector, size: Dp, active: Boolean, emoji: String? = null) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.size(size).background(
@@ -345,7 +488,8 @@ private fun Badge(icon: ImageVector, size: Dp, active: Boolean) {
         ),
         Alignment.Center,
     ) {
-        Icon(icon, null, Modifier.size(size / 2), if (active) colors.onPrimary else colors.onSecondaryContainer)
+        if (emoji != null) Text(emoji, fontSize = (size.value * .42f).sp)
+        else Icon(icon, null, Modifier.size(size / 2), if (active) colors.onPrimary else colors.onSecondaryContainer)
     }
 }
 
