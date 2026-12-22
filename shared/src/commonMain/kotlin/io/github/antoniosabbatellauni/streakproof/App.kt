@@ -363,16 +363,18 @@ private fun Grid(today: LocalDate, level: (LocalDate) -> Float) {
     Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainer) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(Res.string.last_weeks, GRID_WEEKS), style = MaterialTheme.typography.titleSmall)
-            Row(
+            // Row by row: columns of cells drift apart when the cell width is rounded.
+            Column(
                 Modifier.padding(top = 12.dp).semantics { contentDescription = label },
                 Arrangement.spacedBy(4.dp),
             ) {
-                for (week in weeks) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                    for (day in week) {
+                for (weekday in 0..6) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (week in weeks) {
+                        val day = week[weekday]
                         val shape = RoundedCornerShape(5.dp)
                         val n = level(day)
                         Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).background(
+                            Modifier.weight(1f).aspectRatio(1f).background(
                                 if (day > today) Color.Transparent
                                 else if (n > 0) colors.primary.copy(alpha = .3f + .7f * n)
                                 else colors.surfaceContainerHighest,
