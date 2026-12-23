@@ -476,7 +476,7 @@ private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: 
 
 @Composable
 private fun ReminderCard(phone: Phone, problem: ReminderProblem) =
-    Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.tertiaryContainer) {
+    Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
             Text(stringResource(if (problem == ReminderProblem.LATE) Res.string.reminders_late else Res.string.reminders_blocked))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

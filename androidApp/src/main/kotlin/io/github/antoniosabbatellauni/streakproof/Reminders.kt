@@ -30,7 +30,8 @@ class Reminders(private val context: Context) {
     fun refresh(habits: List<Habit>, notify: Boolean = false) {
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
-        val last = prefs.getString("last", null)?.let(LocalDateTime::parse) ?: now
+        val last = prefs.getString("last", null)?.let(LocalDateTime::parse)
+            ?.coerceAtMost(now) ?: now // the clock moves back when travelling west
         val open = habits.filter { it.reminders(today.toKotlinLocalDate()).isNotEmpty() }
         for (shown in notifications.activeNotifications) {
             if (open.none { it.id == shown.id }) notifications.cancel(shown.id)

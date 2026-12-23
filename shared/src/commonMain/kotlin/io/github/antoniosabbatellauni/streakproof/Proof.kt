@@ -156,7 +156,7 @@ private fun Shoot(phone: Phone, habit: Habit, onClose: () -> Unit, onShot: (Stri
 fun ModelCard(phone: Phone) {
     val model = phone.model
     if (model == Model.Ready) return
-    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.tertiaryContainer) {
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.model_title), style = MaterialTheme.typography.titleMedium)
             if (model is Model.Downloading) {
