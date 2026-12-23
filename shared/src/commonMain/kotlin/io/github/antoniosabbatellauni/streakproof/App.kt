@@ -47,6 +47,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -130,8 +131,10 @@ fun App(
             val viewed = habits?.find { it.id == viewing }
             when {
                 habits == null -> FirstHabits(phone, onChange)
-                proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) { day, proof ->
-                    replace(listOf(proved.mark(day, proof)))
+                proved != null -> key(proved.id) { // a reminder may switch habit while a photo is open
+                    ProofScreen(phone, proved, today, onClose = { proving = null }) { day, proof ->
+                        replace(listOf(proved.mark(day, proof)))
+                    }
                 }
                 open != null -> {
                     phone.OnBack { editing = null }
