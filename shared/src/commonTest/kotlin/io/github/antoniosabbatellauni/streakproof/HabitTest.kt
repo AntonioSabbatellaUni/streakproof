@@ -3,6 +3,7 @@ package io.github.antoniosabbatellauni.streakproof
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class HabitTest {
     private fun d(day: Int) = LocalDate(2026, 12, day) // 1 December 2026 is a Tuesday
@@ -35,8 +36,21 @@ class HabitTest {
     }
 
     @Test
+    fun habitsSavedBeforePhotosStillLoad() {
+        val old = """[{"id":1,"name":"x","kind":"READ","days":[1],"time":0,"done":["2026-12-21"]}]"""
+        assertEquals(1, decodeHabits(old).single().streaks(d(22)).now)
+    }
+
+    @Test
+    fun everyHabitIsAnAnswerOfItsQuestion() {
+        for (h in suggested + habit(everyDay).copy(kind = Kind.OTHER, see = "a guitar")) {
+            assertTrue("\"key\":\"${sceneKey(h)}\"" in sceneQuestion(h), h.kind.name)
+        }
+    }
+
+    @Test
     fun savedHabitsReadBackEqual() {
-        val habits = suggested + habit(setOf(2), 1, 8).copy(kind = Kind.OTHER, emoji = "🎸")
+        val habits = suggested + habit(setOf(2), 1, 8).copy(kind = Kind.OTHER, emoji = "🎸", see = "a guitar").mark(d(8), Proof("1.jpg", true, "ok"))
         assertEquals(habits, decodeHabits(encodeHabits(habits)))
     }
 }

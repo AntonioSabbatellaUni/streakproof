@@ -1,11 +1,22 @@
 # StreakProof
 
-Habit streaks you prove with a photo, checked by a vision model **on your phone**. No server, no account.
+![StreakProof: habit streaks, proven by photo. Three screens: today's habits, a recognised photo with 12 days in a row, and the 16-week grid with photos.](docs/banner.png)
 
-> Early development: photo verification is not in the app yet.
+Take a photo of the habit you did. A vision model checks it **on your phone** and your streak grows. No server, no account.
 
-- Kotlin + Compose Multiplatform, Material 3 Expressive. Android 12+ first.
-- Planned model: Gemma 4 E2B through LiteRT-LM, then Gemini Nano on supported phones.
+> Early development. Reminders do not notify yet.
+
+- **Photo check:** it refuses photos that clearly show something else. It is not cheat-proof, and you can always mark a day by hand.
+- **Any order:** do today's habits when you like.
+- **Streaks:** a 16-week grid, current and best streak, and the photo and note of every day.
+- **Your own habits:** any emoji, any weekdays. The five built-in habits are recognised better than custom ones.
+- **English and Italian.**
+
+Needs Android 12 or later on a 64-bit ARM phone. The model is a 485 MB download, once, over Wi-Fi. Tested on a Pixel 9a only.
+
+## How it works
+
+Kotlin, Compose Multiplatform and Material 3 Expressive. The check is [EmbeddingGemma 2](https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm) through MediaPipe DecisionMaker, asked which of about a dozen scenes the photo shows.
 
 ## Build
 

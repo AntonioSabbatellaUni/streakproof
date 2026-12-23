@@ -21,7 +21,17 @@ data class Habit(
     val done: Set<LocalDate> = emptySet(),
     /** Shown instead of the icon, only for [Kind.OTHER]. */
     val emoji: String? = null,
+    /** What the photo must show, only for [Kind.OTHER]. */
+    val see: String = "",
+    /** Details of the [done] days. Days marked before photos existed have none. */
+    val proofs: Map<LocalDate, Proof> = emptyMap(),
 ) {
+    fun proof(date: LocalDate) = proofs[date] ?: Proof()
+
+    fun mark(date: LocalDate, proof: Proof) = copy(done = done + date, proofs = proofs + (date to proof))
+
+    fun unmark(date: LocalDate) = copy(done = done - date, proofs = proofs - date)
+
     fun isDue(date: LocalDate) = date.dayOfWeek.isoDayNumber in days
 
     /** Due days done in a row, now and at best. Today still open does not break the streak. */
@@ -37,6 +47,10 @@ data class Habit(
         return Streaks(now, best)
     }
 }
+
+/** [photo] is a file name. [verified] is false when the user marked the day by hand. */
+@Serializable
+data class Proof(val photo: String? = null, val verified: Boolean = false, val note: String = "")
 
 data class Streaks(val now: Int, val best: Int)
 
