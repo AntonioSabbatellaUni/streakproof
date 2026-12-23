@@ -103,7 +103,7 @@ class AgentService : Service() {
         ServerOptions(ServerCapabilities(tools = ServerCapabilities.Tools())),
     ).apply {
         for (tool in agentTools) {
-            addTool(tool.name, tool.description, ToolSchema(tool.properties, tool.required)) { request ->
+            addTool(tool.name, tool.description, ToolSchema(properties = tool.properties, required = tool.required)) { request ->
                 withContext(Dispatchers.Main) { run(tool, request.arguments ?: JsonObject(emptyMap())) }
             }
         }
