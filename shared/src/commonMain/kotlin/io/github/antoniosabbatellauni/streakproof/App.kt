@@ -45,6 +45,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,12 +109,21 @@ fun App(
     today: LocalDate,
     habits: List<Habit>?,
     onChange: (List<Habit>) -> Unit,
+    /** Habit whose camera a reminder asks to open. */
+    asked: Int?,
+    onAsked: () -> Unit,
 ) {
     MaterialExpressiveTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize()) {
             var editing by remember { mutableStateOf<Habit?>(null) }
             var viewing by remember { mutableStateOf<Int?>(null) }
             var proving by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(asked) {
+                if (asked != null) {
+                    if (habits?.find { it.id == asked }?.let { today in it.done } == false) proving = asked
+                    onAsked()
+                }
+            }
             val open = editing
             val proved = habits?.find { it.id == proving }
             fun replace(new: List<Habit>) = onChange(habits.orEmpty().map { h -> new.find { it.id == h.id } ?: h })
@@ -249,6 +259,7 @@ private fun Today(
             ModelCard(phone)
             Spacer(Modifier.height(12.dp))
         }
+        if (habits.isNotEmpty()) phone.reminderProblem?.let { ReminderCard(phone, it) }
         if (open.isNotEmpty()) {
             HorizontalPager(
                 pager,
@@ -462,6 +473,18 @@ private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: 
     }
     opened?.let { day -> Day(phone, day, habits, onChange) { opened = null } }
 }
+
+@Composable
+private fun ReminderCard(phone: Phone, problem: ReminderProblem) =
+    Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.tertiaryContainer) {
+        Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(if (problem == ReminderProblem.LATE) Res.string.reminders_late else Res.string.reminders_blocked))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ phone.fixReminders() }) { Text(stringResource(Res.string.allow)) }
+                TextButton({ phone.ignoreReminderProblem() }) { Text(stringResource(Res.string.not_now)) }
+            }
+        }
+    }
 
 @Composable
 private fun Hero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =

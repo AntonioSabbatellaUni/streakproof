@@ -19,6 +19,13 @@ interface Phone {
     /** Whether [photo] shows [habit], or null when the check itself failed. */
     suspend fun check(photo: String, habit: Habit): Boolean?
 
+    /** What still keeps reminders from arriving, or from arriving on time. Backed by Compose state. */
+    val reminderProblem: ReminderProblem?
+
+    fun fixReminders()
+
+    fun ignoreReminderProblem()
+
     suspend fun photo(name: String, maxSize: Int): ImageBitmap?
 
     fun format(date: LocalDate): String
@@ -46,6 +53,8 @@ interface Camera {
     /** Does nothing on a phone with one camera. */
     fun flip()
 }
+
+enum class ReminderProblem { NOT_ALLOWED, LATE }
 
 interface Backup {
     fun export(habits: List<Habit>)

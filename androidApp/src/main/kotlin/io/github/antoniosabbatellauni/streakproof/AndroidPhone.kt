@@ -1,13 +1,16 @@
 package io.github.antoniosabbatellauni.streakproof
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.DownloadManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
@@ -87,7 +90,7 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
     private val partFile = File(modelFile.path + ".part")
     private val downloads = activity.getSystemService(DownloadManager::class.java)
     private val network = activity.getSystemService(ConnectivityManager::class.java)
-    private val prefs = activity.getSharedPreferences("model", 0)
+    private val prefs = activity.getSharedPreferences("phone", 0)
     private var following: Job? = null
 
     override var model by mutableStateOf<Model>(if (modelFile.exists()) Model.Ready else Model.Missing)
@@ -126,12 +129,12 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
                                 sha256(partFile) == MODEL_SHA256 && partFile.renameTo(modelFile)
                             }
                         }
-                        prefs.edit().clear().apply()
+                        prefs.edit().remove("download").apply()
                         model = if (ok) Model.Ready else Model.Failed
                         return@launch
                     }
                     DownloadManager.STATUS_FAILED, null -> {
-                        prefs.edit().clear().apply()
+                        prefs.edit().remove("download").apply()
                         model = Model.Failed
                         return@launch
                     }
@@ -203,6 +206,38 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         } catch (e: Exception) {
             Log.w(TAG, "No GPU, using the CPU", e)
             create(DecisionMakerDelegate.CPU)
+        }
+    }
+
+    override var reminderProblem by mutableStateOf<ReminderProblem?>(null)
+        private set
+
+    fun checkReminders() {
+        val problem = when {
+            !activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled() -> ReminderProblem.NOT_ALLOWED
+            !activity.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() -> ReminderProblem.LATE
+            else -> null
+        }
+        reminderProblem = problem?.takeUnless { prefs.getBoolean("ignore $it", false) }
+    }
+
+    override fun ignoreReminderProblem() {
+        prefs.edit().putBoolean("ignore $reminderProblem", true).apply()
+        checkReminders()
+    }
+
+    // Both answers are read again when the app resumes.
+    override fun fixReminders() {
+        val app = Uri.fromParts("package", activity.packageName, null)
+        if (reminderProblem == ReminderProblem.LATE) {
+            activity.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app))
+        } else if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked notifications", false)) {
+            prefs.edit().putBoolean("asked notifications", true).apply()
+            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        } else { // Android asks only once or twice
+            activity.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+            )
         }
     }
 

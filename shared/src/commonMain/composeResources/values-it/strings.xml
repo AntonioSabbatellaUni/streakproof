@@ -74,6 +74,10 @@
     <string name="import_title">Sostituire tutto?</string>
     <string name="import_text">Le abitudini e le foto su questo telefono vengono sostituite da quelle del backup.</string>
     <string name="choose_file">Scegli il file</string>
+    <string name="reminders_blocked">Consenti le notifiche per ricevere i promemoria.</string>
+    <string name="reminders_late">I promemoria possono arrivare anche un'ora dopo. Consenti le sveglie per averli puntuali.</string>
+    <string name="allow">Consenti</string>
+    <string name="not_now">Non ora</string>
     <string-array name="days">
         <item>lunedì</item>
         <item>martedì</item>
