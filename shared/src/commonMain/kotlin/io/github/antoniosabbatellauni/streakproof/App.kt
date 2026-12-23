@@ -25,6 +25,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -497,12 +499,16 @@ private fun AgentDialog(phone: Phone, onClose: () -> Unit) = WideDialog(onClose)
             Text(stringResource(Res.string.agent_offline))
             BigButton(stringResource(Res.string.agent_stop)) { phone.stopAgent() }
         } else {
-            for (address in agent.addresses) {
-                Text(address, style = MaterialTheme.typography.titleMedium)
-                BigButton(stringResource(Res.string.agent_copy)) {
-                    phone.copy("claude mcp add --transport http streakproof $address --header \"Authorization: Bearer ${agent.key}\"")
-                }
+            val command = "claude mcp add --transport http streakproof ${agent.addresses.first()} --header \"Authorization: Bearer ${agent.key}\""
+            Text(stringResource(Res.string.agent_run), style = MaterialTheme.typography.titleMedium)
+            SelectionContainer {
+                Text(
+                    command,
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp)).padding(16.dp),
+                    fontFamily = FontFamily.Monospace,
+                )
             }
+            BigButton(stringResource(Res.string.agent_send)) { phone.send(command) }
             Text(stringResource(Res.string.agent_warning), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
                 TextButton({ phone.stopAgent() }) { Text(stringResource(Res.string.agent_stop)) }

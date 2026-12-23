@@ -43,7 +43,8 @@ interface Phone {
     /** Turns the access off and makes the old key useless. */
     fun resetAgentKey()
 
-    fun copy(secret: String)
+    /** Opens the share sheet. */
+    fun send(text: String)
 
     /** Saves to and reads from a file the user picks. */
     @Composable

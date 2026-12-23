@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.IBinder
-import android.util.Base64
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +49,9 @@ private const val PORT = 8765
 private const val CHANNEL = "agent"
 private const val NOTIFICATION = -1 // habits use their positive id
 private const val ACTION_STOP = "stop"
+
+// 16 of these are 79 random bits, still short enough to type on the computer. Look-alikes are left out.
+private const val KEY_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
 
 /** MCP server for an agent on the user's own network. It runs only while the user keeps it on, and every request needs the key. */
 class AgentService : Service() {
@@ -147,7 +149,7 @@ class AgentService : Service() {
         private fun prefs(context: Context) = context.getSharedPreferences("agent", 0)
 
         fun key(context: Context): String = prefs(context).getString("key", null)
-            ?: Base64.encodeToString(ByteArray(32).also(SecureRandom()::nextBytes), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+            ?: SecureRandom().let { random -> List(4) { List(4) { KEY_LETTERS[random.nextInt(KEY_LETTERS.length)] }.joinToString("") }.joinToString("-") }
                 .also { prefs(context).edit().putString("key", it).apply() }
 
         fun forgetKey(context: Context) = prefs(context).edit().remove("key").apply()

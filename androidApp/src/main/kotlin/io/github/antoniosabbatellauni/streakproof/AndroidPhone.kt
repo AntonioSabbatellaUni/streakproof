@@ -4,8 +4,6 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.DownloadManager
 import android.app.NotificationManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -13,7 +11,6 @@ import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
-import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
@@ -242,11 +239,8 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         AgentService.forgetKey(activity)
     }
 
-    override fun copy(secret: String) {
-        val clip = ClipData.newPlainText(activity.getString(R.string.agent), secret)
-        clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-    }
+    override fun send(text: String) =
+        activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
     override var reminderProblem by mutableStateOf<ReminderProblem?>(null)
         private set

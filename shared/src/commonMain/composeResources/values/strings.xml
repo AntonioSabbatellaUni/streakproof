@@ -83,7 +83,8 @@
     <string name="agent_text">An agent on your network can see habits, streaks and notes, and add or change habits. It cannot mark a day, delete habits or see photos.</string>
     <string name="agent_start">Turn on</string>
     <string name="agent_stop">Turn off</string>
-    <string name="agent_copy">Copy the command for Claude Code</string>
+    <string name="agent_send">Send to my computer</string>
+    <string name="agent_run">On the computer, run:</string>
     <string name="agent_new_key">New key</string>
     <string name="agent_offline">This phone is not on a Wi-Fi or VPN.</string>
     <string name="agent_warning">The command contains your key: do not share it. Wi-Fi traffic is not encrypted, so use a network you trust or a VPN such as Tailscale.</string>
