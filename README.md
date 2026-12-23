@@ -4,12 +4,14 @@
 
 Take a photo of the habit you did. A vision model checks it **on your phone** and your streak grows. No server, no account.
 
-> Early development. Reminders do not notify yet.
+> Early development.
 
 - **Photo check:** it refuses photos that clearly show something else. It is not cheat-proof, and you can always mark a day by hand.
 - **Any order:** do today's habits when you like.
 - **Streaks:** a 16-week grid, current and best streak, and the photo and note of every day.
 - **Your own habits:** any emoji, any weekdays. The five built-in habits are recognised better than custom ones.
+- **Reminders** that repeat until the photo is taken.
+- **Export and import** of habits and photos in one file.
 - **English and Italian.**
 
 Needs Android 12 or later on a 64-bit ARM phone. The model is a 485 MB download, once, over Wi-Fi. Tested on a Pixel 9a only.

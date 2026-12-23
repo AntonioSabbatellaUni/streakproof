@@ -60,6 +60,14 @@ class HabitTest {
     }
 
     @Test
+    fun remindsUntilDoneOrMidnight() {
+        val evening = habit(setOf(2)).copy(time = 21 * 60)
+        assertEquals(listOf(1260, 1275, 1290, 1305, 1320, 1380), evening.reminders(d(22)))
+        assertEquals(emptyList(), evening.reminders(d(23)))
+        assertEquals(emptyList(), evening.mark(d(22), Proof()).reminders(d(22)))
+    }
+
+    @Test
     fun savedHabitsReadBackEqual() {
         val habits = suggested + habit(setOf(2), 1, 8).copy(kind = Kind.OTHER, emoji = "🎸", see = "a guitar").mark(d(8), Proof("1.jpg", true, "ok"))
         assertEquals(habits, decodeHabits(encodeHabits(habits)))

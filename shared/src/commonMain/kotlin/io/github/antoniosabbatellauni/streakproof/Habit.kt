@@ -34,6 +34,11 @@ data class Habit(
 
     fun isDue(date: LocalDate) = date.dayOfWeek.isoDayNumber in days
 
+    /** When to remind on [date], in minutes after midnight: every 15 minutes for an hour, then every hour until midnight. */
+    fun reminders(date: LocalDate): List<Int> =
+        if (!isDue(date) || date in done) emptyList()
+        else (listOf(0, 15, 30, 45) + (60..24 * 60 step 60)).map { time + it }.filter { it < 24 * 60 }
+
     /** Due days done in a row, now and at best. Today still open does not break the streak. */
     fun streaks(today: LocalDate): Streaks {
         var day = done.minOrNull() ?: return Streaks(0, 0)

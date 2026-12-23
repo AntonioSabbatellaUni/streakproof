@@ -74,6 +74,10 @@
     <string name="import_title">Replace everything?</string>
     <string name="import_text">The habits and photos on this phone are replaced by those of the backup.</string>
     <string name="choose_file">Choose the file</string>
+    <string name="reminders_blocked">Allow notifications to be reminded of your habits.</string>
+    <string name="reminders_late">Reminders may arrive up to an hour late. Allow alarms to get them on time.</string>
+    <string name="allow">Allow</string>
+    <string name="not_now">Not now</string>
     <string-array name="days">
         <item>Monday</item>
         <item>Tuesday</item>
