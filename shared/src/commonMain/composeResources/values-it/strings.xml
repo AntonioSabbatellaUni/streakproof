@@ -78,6 +78,16 @@
     <string name="reminders_late">I promemoria possono arrivare anche un'ora dopo. Consenti le sveglie per averli puntuali.</string>
     <string name="allow">Consenti</string>
     <string name="not_now">Non ora</string>
+    <string name="agent_connect">Collega un agente</string>
+    <string name="agent_connected">Accesso per agenti attivo</string>
+    <string name="agent_text">Un agente nella tua rete può vedere abitudini, streak e note, e aggiungere o modificare abitudini. Non può segnare un giorno, eliminare abitudini o vedere le foto.</string>
+    <string name="agent_start">Attiva</string>
+    <string name="agent_stop">Disattiva</string>
+    <string name="agent_send">Invia al mio computer</string>
+    <string name="agent_run">Sul computer esegui:</string>
+    <string name="agent_new_key">Nuova chiave</string>
+    <string name="agent_offline">Il telefono non è collegato a un Wi-Fi o a una VPN.</string>
+    <string name="agent_warning">Il comando contiene la tua chiave: non condividerlo. In Wi-Fi il traffico non è cifrato: usa una rete fidata o una VPN come Tailscale.</string>
     <string-array name="days">
         <item>lunedì</item>
         <item>martedì</item>

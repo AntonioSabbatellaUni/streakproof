@@ -22,11 +22,10 @@ import kotlinx.datetime.toKotlinLocalDate
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
-    private val store by lazy { HabitStore(this) }
+    private val store by lazy { HabitStore.get(this) }
     private val reminders by lazy { Reminders(this) }
     private val phone by lazy { AndroidPhone(this) }
     private var today by mutableStateOf(now())
-    private var habits by mutableStateOf<List<Habit>?>(null)
 
     private var asked by mutableStateOf<Int?>(null)
 
@@ -34,7 +33,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        habits = store.read()
         if (savedInstanceState == null) readAsked(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -50,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 phone,
                 if (isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this),
                 today,
-                habits,
+                store.habits,
                 onChange = ::save,
                 asked,
                 onAsked = { asked = null },
@@ -66,7 +64,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         phone.checkReminders()
-        habits?.let { reminders.refresh(it) } // a forced stop drops the alarm
+        phone.continueAgent()
+        store.habits?.let { reminders.refresh(it) } // a forced stop drops the alarm
     }
 
     private fun readAsked(intent: Intent) {
@@ -81,7 +80,6 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, R.string.not_saved, Toast.LENGTH_LONG).show()
             return
         }
-        habits = new
         phone.deleteOrphans(new)
         reminders.refresh(new)
     }

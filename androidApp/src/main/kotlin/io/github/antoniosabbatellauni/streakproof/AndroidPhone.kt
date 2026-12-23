@@ -76,6 +76,7 @@ import kotlin.coroutines.resume
 
 private const val TAG = "StreakProof"
 private const val PHOTO_SIZE = 1024
+private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 // EmbeddingGemma 2 740M, Apache-2.0. The commit in the address and the hash pin the exact file.
 private const val MODEL_URL = "https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm/resolve/" +
@@ -208,6 +209,38 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             create(DecisionMakerDelegate.CPU)
         }
     }
+
+    private var agentWanted = false
+
+    override val agent get() = if (AgentService.running) AgentAccess(AgentService.addresses(), AgentService.key(activity)) else null
+
+    // Android 17 lets an app answer on the local network only with a permission.
+    override fun startAgent() {
+        if (Build.VERSION.SDK_INT >= 37 && activity.checkSelfPermission(LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
+            agentWanted = true
+            activity.requestPermissions(arrayOf(LOCAL_NETWORK), 0)
+        } else {
+            activity.startForegroundService(Intent(activity, AgentService::class.java))
+        }
+    }
+
+    /** After the permission dialog. */
+    fun continueAgent() {
+        if (agentWanted && activity.checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) startAgent()
+        agentWanted = false
+    }
+
+    override fun stopAgent() {
+        activity.stopService(Intent(activity, AgentService::class.java))
+    }
+
+    override fun resetAgentKey() {
+        stopAgent()
+        AgentService.forgetKey(activity)
+    }
+
+    override fun send(text: String) =
+        activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
     override var reminderProblem by mutableStateOf<ReminderProblem?>(null)
         private set

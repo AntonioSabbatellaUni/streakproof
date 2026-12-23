@@ -78,6 +78,16 @@
     <string name="reminders_late">Reminders may arrive up to an hour late. Allow alarms to get them on time.</string>
     <string name="allow">Allow</string>
     <string name="not_now">Not now</string>
+    <string name="agent_connect">Connect an agent</string>
+    <string name="agent_connected">Agent access is on</string>
+    <string name="agent_text">An agent on your network can see habits, streaks and notes, and add or change habits. It cannot mark a day, delete habits or see photos.</string>
+    <string name="agent_start">Turn on</string>
+    <string name="agent_stop">Turn off</string>
+    <string name="agent_send">Send to my computer</string>
+    <string name="agent_run">On the computer, run:</string>
+    <string name="agent_new_key">New key</string>
+    <string name="agent_offline">This phone is not on a Wi-Fi or VPN.</string>
+    <string name="agent_warning">The command contains your key: do not share it. Wi-Fi traffic is not encrypted, so use a network you trust or a VPN such as Tailscale.</string>
     <string-array name="days">
         <item>Monday</item>
         <item>Tuesday</item>
