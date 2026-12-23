@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -38,16 +39,22 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.emoji2.emojipicker.EmojiPickerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import com.google.mediapipe.tasks.decision.DecisionContext
 import com.google.mediapipe.tasks.decision.DecisionMaker
 import com.google.mediapipe.tasks.decision.DecisionMakerDelegate
 import com.google.mediapipe.tasks.decision.DecisionMakerOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -76,7 +83,9 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
     private val modelFile = File(activity.getExternalFilesDir(null), "embeddinggemma-2.litertlm")
     private val partFile = File(modelFile.path + ".part")
     private val downloads = activity.getSystemService(DownloadManager::class.java)
+    private val network = activity.getSystemService(ConnectivityManager::class.java)
     private val prefs = activity.getSharedPreferences("model", 0)
+    private var following: Job? = null
 
     override var model by mutableStateOf<Model>(if (modelFile.exists()) Model.Ready else Model.Missing)
         private set
@@ -85,27 +94,35 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         if (model == Model.Missing && prefs.contains("download")) follow(prefs.getLong("download", 0))
     }
 
-    override fun downloadModel() {
+    override fun downloadModel(metered: Boolean) {
+        following?.cancel()
+        if (prefs.contains("download")) downloads.remove(prefs.getLong("download", 0))
         partFile.delete()
         val id = downloads.enqueue(
             DownloadManager.Request(Uri.parse(MODEL_URL))
                 .setTitle(activity.getString(R.string.app_name))
-                .setAllowedOverMetered(false)
+                .setAllowedOverMetered(metered)
                 .setDestinationUri(Uri.fromFile(partFile)),
         )
-        prefs.edit().putLong("download", id).apply()
+        prefs.edit().putLong("download", id).putBoolean("metered", metered).apply()
         follow(id)
     }
 
     private fun follow(id: Long) {
         model = Model.Downloading(0f)
-        activity.lifecycleScope.launch {
+        val unmeteredOnly = !prefs.getBoolean("metered", false)
+        following = activity.lifecycleScope.launch {
             while (true) {
                 val (status, progress) = withContext(Dispatchers.IO) { query(id) }
                 when (status) {
                     DownloadManager.STATUS_SUCCESSFUL -> {
                         model = Model.Downloading(1f)
-                        val ok = withContext(Dispatchers.IO) { sha256(partFile) == MODEL_SHA256 && partFile.renameTo(modelFile) }
+                        // One at a time: a closed activity may still be hashing the same file.
+                        val ok = installing.withLock {
+                            modelFile.exists() || withContext(Dispatchers.IO + NonCancellable) {
+                                sha256(partFile) == MODEL_SHA256 && partFile.renameTo(modelFile)
+                            }
+                        }
                         prefs.edit().clear().apply()
                         model = if (ok) Model.Ready else Model.Failed
                         return@launch
@@ -115,7 +132,10 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
                         model = Model.Failed
                         return@launch
                     }
-                    else -> model = Model.Downloading(progress)
+                    else -> model = Model.Downloading(
+                        progress,
+                        waiting = unmeteredOnly && status != DownloadManager.STATUS_RUNNING && network.isActiveNetworkMetered,
+                    )
                 }
                 delay(1000)
             }
@@ -148,17 +168,19 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
     }
 
     override suspend fun warmUp() {
+        if (warm) return
+        warm = true
         val blank = ByteArrayOutputStream()
         Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, blank)
-        ask(blank.toByteArray(), suggested.first())
+        ask(suggested.first()) { blank.toByteArray() }
     }
 
-    override suspend fun check(photo: String, habit: Habit): Boolean? = ask(File(photos, photo).readBytes(), habit)
+    override suspend fun check(photo: String, habit: Habit): Boolean? = ask(habit) { File(photos, photo).readBytes() }
 
-    private suspend fun ask(jpeg: ByteArray, habit: Habit): Boolean? = withContext(modelThread) {
+    private suspend fun ask(habit: Habit, jpeg: () -> ByteArray): Boolean? = withContext(modelThread) {
         try {
             val maker = decisionMaker ?: open().also { decisionMaker = it }
-            val answer = maker.evaluateJson(DecisionContext(text = "", imageBytes = jpeg), sceneQuestion(habit))
+            val answer = maker.evaluateJson(DecisionContext(text = "", imageBytes = jpeg()), sceneQuestion(habit))
             val scene = JSONObject(answer).getJSONObject("results").getJSONObject("scene")
             Log.i(TAG, "${habit.kind}: ${scene.getJSONObject("probabilities")}")
             scene.getString("choice") == sceneKey(habit)
@@ -222,6 +244,15 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             granted = it
             asked = true
         }
+        DisposableEffect(Unit) { // the user may come back from the settings
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    granted = activity.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                }
+            }
+            activity.lifecycle.addObserver(observer)
+            onDispose { activity.lifecycle.removeObserver(observer) }
+        }
         val controller = remember {
             LifecycleCameraController(activity).apply { setEnabledUseCases(CameraController.IMAGE_CAPTURE) }
         }
@@ -259,17 +290,20 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             override val ready = granted
 
             override suspend fun shoot(): String? {
-                val raw = File(activity.cacheDir, "shot.jpg")
+                val raw = File.createTempFile("shot", ".jpg", activity.cacheDir)
                 val taken = suspendCancellableCoroutine { result ->
                     controller.takePicture(
                         ImageCapture.OutputFileOptions.Builder(raw).build(),
                         activity.mainExecutor,
                         object : ImageCapture.OnImageSavedCallback {
-                            override fun onImageSaved(output: ImageCapture.OutputFileResults) = result.resume(true)
+                            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                                if (result.isActive) result.resume(true) else raw.delete()
+                            }
 
                             override fun onError(e: ImageCaptureException) {
                                 Log.e(TAG, "Photo not taken", e)
-                                result.resume(false)
+                                raw.delete()
+                                if (result.isActive) result.resume(false)
                             }
                         },
                     )
@@ -290,9 +324,10 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             }
 
             override fun flip() {
-                controller.cameraSelector =
+                val other =
                     if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) CameraSelector.DEFAULT_FRONT_CAMERA
                     else CameraSelector.DEFAULT_BACK_CAMERA
+                if (controller.hasCamera(other)) controller.cameraSelector = other
             }
         }
     }
@@ -310,5 +345,7 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         // One model for the whole process: loading takes seconds, and it must not run twice at once.
         val modelThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         var decisionMaker: DecisionMaker? = null
+        var warm = false
+        val installing = Mutex()
     }
 }

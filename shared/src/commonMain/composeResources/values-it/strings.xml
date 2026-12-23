@@ -58,7 +58,9 @@
     <string name="what_to_see">Cosa si deve vedere nella foto</string>
     <string name="model_title">Controllo delle foto</string>
     <string name="model_text">Serve un modello da 485 MB, scaricato una volta in Wi-Fi. Le tue foto non escono dal telefono.</string>
-    <string name="model_progress">Scarico: %1$d%%</string>
+    <string name="model_progress">Scarico: %1$d%</string>
+    <string name="model_waiting">Questa rete risulta a consumo, quindi il download ne aspetta un'altra.</string>
+    <string name="download_anyway">Scarica comunque</string>
     <string name="model_failed">Download non riuscito. Controlla Wi-Fi e spazio libero.</string>
     <string name="download">Scarica</string>
     <string name="see_bed">il letto rifatto</string>

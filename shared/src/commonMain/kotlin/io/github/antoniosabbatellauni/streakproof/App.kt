@@ -120,9 +120,8 @@ fun App(
             val viewed = habits?.find { it.id == viewing }
             when {
                 habits == null -> FirstHabits(onChange)
-                proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) {
-                    replace(listOf(proved.mark(today, it)))
-                    proving = null
+                proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) { day, proof ->
+                    replace(listOf(proved.mark(day, proof)))
                 }
                 open != null -> {
                     phone.OnBack { editing = null }

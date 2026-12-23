@@ -10,7 +10,8 @@ interface Phone {
     /** State of the vision model. Backed by Compose state. */
     val model: Model
 
-    fun downloadModel()
+    /** Waits for an unmetered network unless [metered]. Replaces a download already waiting. */
+    fun downloadModel(metered: Boolean = false)
 
     /** Loads the model ahead of the first [check], which is slow otherwise. */
     suspend fun warmUp()
@@ -38,12 +39,14 @@ interface Camera {
     /** Takes a photo and returns its name, or null when it failed. */
     suspend fun shoot(): String?
 
+    /** Does nothing on a phone with one camera. */
     fun flip()
 }
 
 sealed interface Model {
     data object Missing : Model
-    data class Downloading(val progress: Float) : Model
+    /** [waiting]: the only network there is counts as metered, so nothing moves. */
+    data class Downloading(val progress: Float, val waiting: Boolean = false) : Model
     data object Failed : Model
     data object Ready : Model
 }

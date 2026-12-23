@@ -25,22 +25,27 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
-/** Camera, then the check. A recognised photo counts at once, any other can be marked by hand. */
+/** Camera, then the check. A recognised photo is saved at once, any other can be marked by hand. */
 @Composable
-fun ProofScreen(phone: Phone, habit: Habit, today: LocalDate, onClose: () -> Unit, onAccept: (Proof) -> Unit) {
+fun ProofScreen(phone: Phone, habit: Habit, today: LocalDate, onClose: () -> Unit, onSave: (LocalDate, Proof) -> Unit) {
+    val day = remember { today } // the photo counts for the day it was started, also after midnight
     var shot by remember { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
     var shows by remember { mutableStateOf<Boolean?>(null) }
     var note by remember { mutableStateOf("") }
     val photo = shot
     val recognised = checked && shows == true
-    fun accept() = onAccept(Proof(photo, recognised, note.trim()))
+    fun accept() {
+        if (!recognised || note.isNotBlank()) onSave(day, Proof(photo, recognised, note.trim()))
+        onClose()
+    }
 
     phone.OnBack { if (recognised) accept() else onClose() }
     LaunchedEffect(phone.model) { if (phone.model == Model.Ready) phone.warmUp() }
     LaunchedEffect(photo, phone.model) {
         if (photo != null && !checked && phone.model == Model.Ready) {
             shows = phone.check(photo, habit)
+            if (shows == true) onSave(day, Proof(photo, verified = true))
             checked = true
         }
     }
@@ -54,7 +59,7 @@ fun ProofScreen(phone: Phone, habit: Habit, today: LocalDate, onClose: () -> Uni
             Spacer(Modifier.height(20.dp))
             when {
                 recognised -> {
-                    val streak = habit.mark(today, Proof()).streaks(today).now
+                    val streak = habit.mark(day, Proof()).streaks(day).now
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("$streak", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold)
                         Text(
@@ -139,7 +144,7 @@ private fun Shoot(phone: Phone, habit: Habit, onClose: () -> Unit, onShot: (Stri
                 enabled = cam?.ready == true && !busy,
                 shape = MaterialShapes.Cookie12Sided.toShape(),
             ) { Icon(Icons.Camera, stringResource(Res.string.take_photo), Modifier.size(36.dp)) }
-            FilledTonalIconButton({ cam?.flip() }, Modifier.size(56.dp), enabled = cam?.ready == true) {
+            FilledTonalIconButton({ cam?.flip() }, Modifier.size(56.dp), enabled = cam?.ready == true && !busy) {
                 Icon(Icons.Flip, stringResource(Res.string.flip))
             }
         }
@@ -155,8 +160,13 @@ fun ModelCard(phone: Phone) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.model_title), style = MaterialTheme.typography.titleMedium)
             if (model is Model.Downloading) {
-                LinearWavyProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
-                Text(stringResource(Res.string.model_progress, (model.progress * 100).toInt()))
+                if (model.waiting) {
+                    Text(stringResource(Res.string.model_waiting))
+                    Button({ phone.downloadModel(metered = true) }) { Text(stringResource(Res.string.download_anyway)) }
+                } else {
+                    LinearWavyProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
+                    Text(stringResource(Res.string.model_progress, (model.progress * 100).toInt()))
+                }
             } else {
                 Text(stringResource(if (model == Model.Failed) Res.string.model_failed else Res.string.model_text))
                 Button({ phone.downloadModel() }) { Text(stringResource(Res.string.download)) }

@@ -58,7 +58,9 @@
     <string name="what_to_see">What the photo must show</string>
     <string name="model_title">Photo check</string>
     <string name="model_text">It needs a model of 485 MB, downloaded once over Wi-Fi. Your photos never leave the phone.</string>
-    <string name="model_progress">Downloading: %1$d%%</string>
+    <string name="model_progress">Downloading: %1$d%</string>
+    <string name="model_waiting">This network counts as metered, so the download is waiting for another one.</string>
+    <string name="download_anyway">Download anyway</string>
     <string name="model_failed">Download failed. Check Wi-Fi and free space.</string>
     <string name="download">Download</string>
     <string name="see_bed">the made bed</string>
