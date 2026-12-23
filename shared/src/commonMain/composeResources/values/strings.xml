@@ -1,0 +1,57 @@
+<resources>
+    <string name="first_title">What do you\nstart with?</string>
+    <string name="first_hint">Pick one to three. You can change them later.</string>
+    <string name="start_with">Start with %1$d</string>
+    <string name="today">Today</string>
+    <string name="reset_today">Reset today</string>
+    <string name="progress">%1$d of %2$d</string>
+    <string name="new_habit">New habit</string>
+    <string name="open">Open</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="add_habit">Add a habit</string>
+    <string name="rest_day">Rest day</string>
+    <string name="all_done">All done</string>
+    <string name="done">Done</string>
+    <string name="done_section">Done</string>
+    <string name="other_days">Other days</string>
+    <string name="reset">Reset</string>
+    <string name="cancel">Cancel</string>
+    <string name="reset_title">Reset today?</string>
+    <string name="reset_text">Today's habits go back to open. Other days stay.</string>
+    <string name="edit">Edit</string>
+    <string name="close">Close</string>
+    <string name="in_a_row">in a row</string>
+    <string name="best">best</string>
+    <string name="last_weeks">Last %1$d weeks</string>
+    <string name="active_days">Days with something done: %1$d</string>
+    <string name="pick_emoji">Pick an emoji</string>
+    <string name="name">Name</string>
+    <string name="when_">When</string>
+    <string name="change_time">Change time</string>
+    <string name="delete_habit">Delete habit</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_text">You also lose the days already marked.</string>
+    <string name="every_day">Every day</string>
+    <string name="schedule">%1$s at %2$s</string>
+    <string name="starts_today">starts today</string>
+    <string name="streak">%1$d in a row</string>
+    <string name="habit_bed">Make the bed</string>
+    <string name="habit_food">Healthy breakfast</string>
+    <string name="habit_read">Read for 20 minutes</string>
+    <string name="habit_run">Go running</string>
+    <string name="habit_plant">Water the plants</string>
+    <string name="mark">Mark</string>
+    <string name="reminder">Reminder %1$s, %2$s</string>
+    <string name="still_open">Still to do today</string>
+    <string-array name="days">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+</resources>
