@@ -343,7 +343,8 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
         fun tell(text: Int) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
         val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             if (uri != null) scope.launch {
-                val ok = withContext(Dispatchers.IO) { writeBackup(activity, uri, exporting, photos) }
+                // Empty when Android restarted the app behind the file picker: never call that a backup.
+                val ok = exporting.isNotEmpty() && withContext(Dispatchers.IO) { writeBackup(activity, uri, exporting, photos) }
                 tell(if (ok) R.string.exported else R.string.not_exported)
             }
         }
