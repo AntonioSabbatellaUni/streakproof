@@ -9,6 +9,8 @@ androidx-emojipicker = "1.7.0"
 compose-multiplatform = "1.13.0"
 kotlin = "2.4.10"
 kotlinx-datetime = "0.9.1"
+ktor = "3.6.1"
+mcp = "0.17.0"
 mediapipe-decision = "1.5.0"
 kotlinx-serialization = "1.11.0"
 
@@ -20,6 +22,8 @@ androidx-emojipicker = { module = "androidx.emoji2:emoji2-emojipicker", version.
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+mcp-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version.ref = "mcp" }
 mediapipe-decision = { module = "com.google.mediapipe:tasks-decision", version.ref = "mediapipe-decision" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }

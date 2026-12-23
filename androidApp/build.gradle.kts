@@ -14,6 +14,9 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.server.cio)
+    implementation(libs.mcp.server)
     implementation(libs.mediapipe.decision)
 }
 
@@ -32,6 +35,7 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "dev"
         ndk { abiFilters += "arm64-v8a" } // the model needs a recent 64-bit phone
     }
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1,INDEX.LIST,DEPENDENCIES}" }
     signingConfigs {
         if (keystore != null) {
             create("release") {

@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.DownloadManager
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,6 +13,7 @@ import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
+import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
@@ -76,6 +79,7 @@ import kotlin.coroutines.resume
 
 private const val TAG = "StreakProof"
 private const val PHOTO_SIZE = 1024
+private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 // EmbeddingGemma 2 740M, Apache-2.0. The commit in the address and the hash pin the exact file.
 private const val MODEL_URL = "https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm/resolve/" +
@@ -207,6 +211,41 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
             Log.w(TAG, "No GPU, using the CPU", e)
             create(DecisionMakerDelegate.CPU)
         }
+    }
+
+    private var agentWanted = false
+
+    override val agent get() = if (AgentService.running) AgentAccess(AgentService.addresses(), AgentService.key(activity)) else null
+
+    // Android 17 lets an app answer on the local network only with a permission.
+    override fun startAgent() {
+        if (Build.VERSION.SDK_INT >= 37 && activity.checkSelfPermission(LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
+            agentWanted = true
+            activity.requestPermissions(arrayOf(LOCAL_NETWORK), 0)
+        } else {
+            activity.startForegroundService(Intent(activity, AgentService::class.java))
+        }
+    }
+
+    /** After the permission dialog. */
+    fun continueAgent() {
+        if (agentWanted && activity.checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) startAgent()
+        agentWanted = false
+    }
+
+    override fun stopAgent() {
+        activity.stopService(Intent(activity, AgentService::class.java))
+    }
+
+    override fun resetAgentKey() {
+        stopAgent()
+        AgentService.forgetKey(activity)
+    }
+
+    override fun copy(secret: String) {
+        val clip = ClipData.newPlainText(activity.getString(R.string.agent), secret)
+        clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
     override var reminderProblem by mutableStateOf<ReminderProblem?>(null)

@@ -33,6 +33,18 @@ interface Phone {
     @Composable
     fun camera(modifier: Modifier): Camera
 
+    /** How an agent reaches the app, or null while the access is off. Backed by Compose state. */
+    val agent: AgentAccess?
+
+    fun startAgent()
+
+    fun stopAgent()
+
+    /** Turns the access off and makes the old key useless. */
+    fun resetAgentKey()
+
+    fun copy(secret: String)
+
     /** Saves to and reads from a file the user picks. */
     @Composable
     fun backup(onRestored: (List<Habit>) -> Unit): Backup
@@ -55,6 +67,8 @@ interface Camera {
 }
 
 enum class ReminderProblem { NOT_ALLOWED, LATE }
+
+data class AgentAccess(val addresses: List<String>, val key: String)
 
 interface Backup {
     fun export(habits: List<Habit>)

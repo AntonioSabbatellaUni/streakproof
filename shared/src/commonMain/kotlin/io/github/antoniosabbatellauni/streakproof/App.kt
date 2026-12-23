@@ -229,6 +229,7 @@ private fun Today(
 ) {
     val backup = phone.backup(onRestored)
     var confirmImport by remember { mutableStateOf(false) }
+    var showAgent by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val due = habits.filter { it.isDue(today) }.sortedBy { it.time }
     val (done, open) = due.partition { today in it.done }
@@ -317,11 +318,15 @@ private fun Today(
                 done.toFloat() / maxOf(done, habits.count { it.isDue(day) }, 1)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceEvenly) {
+        TextButton({ showAgent = true }, Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Text(stringResource(if (phone.agent == null) Res.string.agent_connect else Res.string.agent_connected))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
             TextButton({ backup.export(habits) }) { Text(stringResource(Res.string.export_backup)) }
             TextButton({ if (habits.isEmpty()) backup.restore() else confirmImport = true }) { Text(stringResource(Res.string.import_backup)) }
         }
     }
+    if (showAgent) AgentDialog(phone) { showAgent = false }
     if (confirmImport) {
         AlertDialog(
             onDismissRequest = { confirmImport = false },
@@ -472,6 +477,36 @@ private fun Grid(phone: Phone, habits: List<Habit>, today: LocalDate, onChange: 
         }
     }
     opened?.let { day -> Day(phone, day, habits, onChange) { opened = null } }
+}
+
+@Composable
+private fun AgentDialog(phone: Phone, onClose: () -> Unit) = WideDialog(onClose) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.agent_connect), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            FilledTonalIconButton(onClose, Modifier.size(48.dp)) { Icon(Icons.Close, stringResource(Res.string.close)) }
+        }
+        val agent = phone.agent
+        Text(stringResource(Res.string.agent_text))
+        if (agent == null) {
+            BigButton(stringResource(Res.string.agent_start)) { phone.startAgent() }
+        } else if (agent.addresses.isEmpty()) {
+            Text(stringResource(Res.string.agent_offline))
+            BigButton(stringResource(Res.string.agent_stop)) { phone.stopAgent() }
+        } else {
+            for (address in agent.addresses) {
+                Text(address, style = MaterialTheme.typography.titleMedium)
+                BigButton(stringResource(Res.string.agent_copy)) {
+                    phone.copy("claude mcp add --transport http streakproof $address --header \"Authorization: Bearer ${agent.key}\"")
+                }
+            }
+            Text(stringResource(Res.string.agent_warning), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                TextButton({ phone.stopAgent() }) { Text(stringResource(Res.string.agent_stop)) }
+                TextButton({ phone.resetAgentKey() }) { Text(stringResource(Res.string.agent_new_key)) }
+            }
+        }
+    }
 }
 
 @Composable

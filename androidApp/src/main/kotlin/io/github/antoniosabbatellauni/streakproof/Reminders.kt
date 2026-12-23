@@ -34,7 +34,7 @@ class Reminders(private val context: Context) {
             ?.coerceAtMost(now) ?: now // the clock moves back when travelling west
         val open = habits.filter { it.reminders(today.toKotlinLocalDate()).isNotEmpty() }
         for (shown in notifications.activeNotifications) {
-            if (open.none { it.id == shown.id }) notifications.cancel(shown.id)
+            if (shown.notification.channelId == CHANNEL && open.none { it.id == shown.id }) notifications.cancel(shown.id)
         }
         if (notify) for (h in open) if (times(h, today).any { it > last && it <= now }) show(h, today)
         if (notify || !prefs.contains("last")) prefs.edit().putString("last", now.toString()).apply()
@@ -102,7 +102,7 @@ class Reminders(private val context: Context) {
 /** The alarm, the snooze button, and the system events that drop or move alarms. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val habits = HabitStore(context).read() ?: return
+        val habits = HabitStore.get(context).habits ?: return
         val reminders = Reminders(context)
         if (intent.action == ACTION_SNOOZE) reminders.snooze(intent.getIntExtra(EXTRA_HABIT, 0))
         reminders.refresh(habits, notify = intent.action != ACTION_SNOOZE)
