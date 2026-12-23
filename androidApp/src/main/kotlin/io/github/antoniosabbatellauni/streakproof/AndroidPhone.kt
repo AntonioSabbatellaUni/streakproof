@@ -11,6 +11,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +32,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -222,7 +225,7 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
 
     /** Deletes the photos no habit refers to: refused shots, days reset, habits deleted. */
     fun deleteOrphans(habits: List<Habit>) {
-        val used = habits.flatMap { it.proofs.values }.mapNotNull { it.photo }.toSet()
+        val used = habits.photoNames()
         photos.listFiles()?.forEach { if (it.name !in used) it.delete() }
     }
 
@@ -329,6 +332,35 @@ class AndroidPhone(private val activity: ComponentActivity) : Phone {
                     else CameraSelector.DEFAULT_BACK_CAMERA
                 if (controller.hasCamera(other)) controller.cameraSelector = other
             }
+        }
+    }
+
+    @Composable
+    override fun backup(onRestored: (List<Habit>) -> Unit): Backup {
+        val scope = rememberCoroutineScope()
+        val restored by rememberUpdatedState(onRestored)
+        var exporting by remember { mutableStateOf(emptyList<Habit>()) }
+        fun tell(text: Int) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+        val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            if (uri != null) scope.launch {
+                val ok = withContext(Dispatchers.IO) { writeBackup(activity, uri, exporting, photos) }
+                tell(if (ok) R.string.exported else R.string.not_exported)
+            }
+        }
+        val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) scope.launch {
+                val habits = withContext(Dispatchers.IO) { readBackup(activity, uri, photos) }
+                if (habits == null) tell(R.string.not_imported) else restored(habits)
+            }
+        }
+        return object : Backup {
+            override fun export(habits: List<Habit>) {
+                exporting = habits
+                create.launch("streakproof-${java.time.LocalDate.now()}.zip")
+            }
+
+            // Some file apps give a zip another type, so any file can be picked: the content is checked.
+            override fun restore() = open.launch(arrayOf("*/*"))
         }
     }
 

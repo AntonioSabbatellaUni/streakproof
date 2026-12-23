@@ -119,7 +119,7 @@ fun App(
             fun replace(new: List<Habit>) = onChange(habits.orEmpty().map { h -> new.find { it.id == h.id } ?: h })
             val viewed = habits?.find { it.id == viewing }
             when {
-                habits == null -> FirstHabits(onChange)
+                habits == null -> FirstHabits(phone, onChange)
                 proved != null -> ProofScreen(phone, proved, today, onClose = { proving = null }) { day, proof ->
                     replace(listOf(proved.mark(day, proof)))
                 }
@@ -153,6 +153,7 @@ fun App(
                     onOpen = { viewing = it.id },
                     onProof = { proving = it.id },
                     onChange = ::replace,
+                    onRestored = onChange,
                     onReset = { onChange(habits.map { it.unmark(today) }) },
                 )
             }
@@ -161,7 +162,8 @@ fun App(
 }
 
 @Composable
-private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
+private fun FirstHabits(phone: Phone, onStart: (List<Habit>) -> Unit) {
+    val backup = phone.backup(onStart)
     val suggested = suggestedHabits()
     var chosen by remember { mutableStateOf(emptySet<Int>()) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
@@ -199,6 +201,7 @@ private fun FirstHabits(onStart: (List<Habit>) -> Unit) {
         BigButton(stringResource(Res.string.start_with, chosen.size), enabled = chosen.isNotEmpty()) {
             onStart(suggested.filter { it.id in chosen })
         }
+        TextButton({ backup.restore() }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.import_backup)) }
     }
 }
 
@@ -211,8 +214,11 @@ private fun Today(
     onOpen: (Habit) -> Unit,
     onProof: (Habit) -> Unit,
     onChange: (List<Habit>) -> Unit,
+    onRestored: (List<Habit>) -> Unit,
     onReset: () -> Unit,
 ) {
+    val backup = phone.backup(onRestored)
+    var confirmImport by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val due = habits.filter { it.isDue(today) }.sortedBy { it.time }
     val (done, open) = due.partition { today in it.done }
@@ -300,6 +306,24 @@ private fun Today(
                 done.toFloat() / maxOf(done, habits.count { it.isDue(day) }, 1)
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceEvenly) {
+            TextButton({ backup.export(habits) }) { Text(stringResource(Res.string.export_backup)) }
+            TextButton({ if (habits.isEmpty()) backup.restore() else confirmImport = true }) { Text(stringResource(Res.string.import_backup)) }
+        }
+    }
+    if (confirmImport) {
+        AlertDialog(
+            onDismissRequest = { confirmImport = false },
+            confirmButton = {
+                TextButton({
+                    confirmImport = false
+                    backup.restore()
+                }) { Text(stringResource(Res.string.choose_file)) }
+            },
+            dismissButton = { TextButton({ confirmImport = false }) { Text(stringResource(Res.string.cancel)) } },
+            title = { Text(stringResource(Res.string.import_title)) },
+            text = { Text(stringResource(Res.string.import_text)) },
+        )
     }
     if (confirmReset) {
         AlertDialog(

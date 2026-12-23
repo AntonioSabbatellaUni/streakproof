@@ -1,1 +1,1 @@
-<resources><string name="app_name">StreakProof</string><string name="allow_camera">Allow the camera</string><string name="not_saved">Not saved. Check the free space.</string></resources>
+<resources><string name="app_name">StreakProof</string><string name="allow_camera">Allow the camera</string><string name="not_saved">Not saved. Check the free space.</string><string name="exported">Backup saved</string><string name="not_exported">Backup not saved</string><string name="not_imported">This is not a complete StreakProof backup. Nothing was changed.</string></resources>

@@ -1,1 +1,1 @@
-<resources><string name="allow_camera">Consenti la fotocamera</string><string name="not_saved">Non salvato. Controlla lo spazio libero.</string></resources>
+<resources><string name="allow_camera">Consenti la fotocamera</string><string name="not_saved">Non salvato. Controlla lo spazio libero.</string><string name="exported">Backup salvato</string><string name="not_exported">Backup non salvato</string><string name="not_imported">Non è un backup completo di StreakProof. Non è cambiato nulla.</string></resources>
