@@ -51,7 +51,9 @@ class Reminders(private val context: Context) {
     private fun times(h: Habit, day: LocalDate): List<LocalDateTime> {
         val times = h.reminders(day.toKotlinLocalDate()).map { day.atTime(it / 60, it % 60) }
         val snooze = prefs.getString("snooze${h.id}", null)?.let(LocalDateTime::parse) ?: return times
-        return if (times.isEmpty() || snooze.toLocalDate() != day) times else times.filter { it > snooze } + snooze
+        // Longer than a snooze can be: the clock has moved back since.
+        val stale = snooze > LocalDateTime.now().plusHours(1)
+        return if (times.isEmpty() || stale || snooze.toLocalDate() != day) times else times.filter { it > snooze } + snooze
     }
 
     fun snooze(id: Int) {
