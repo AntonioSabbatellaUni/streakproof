@@ -69,6 +69,11 @@
     <string name="see_plant">the plants</string>
     <string name="see_read">the open book</string>
     <string name="reminder_streak">Reminder %1$s, %2$d in a row</string>
+    <string name="export_backup">Export</string>
+    <string name="import_backup">Import a backup</string>
+    <string name="import_title">Replace everything?</string>
+    <string name="import_text">The habits and photos on this phone are replaced by those of the backup.</string>
+    <string name="choose_file">Choose the file</string>
     <string-array name="days">
         <item>Monday</item>
         <item>Tuesday</item>

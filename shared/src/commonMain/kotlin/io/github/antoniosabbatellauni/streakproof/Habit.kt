@@ -71,4 +71,17 @@ private val json = Json { ignoreUnknownKeys = true }
 
 fun decodeHabits(text: String): List<Habit> = json.decodeFromString(text)
 
+private val photoName = Regex("[0-9]+[.]jpg")
+
+fun isPhotoName(name: String) = photoName.matches(name)
+
+/** Reads the habits of a backup, which may come from anywhere: a photo name must not point outside its folder. */
+fun decodeBackup(text: String): List<Habit> {
+    val habits = decodeHabits(text)
+    require(habits.all { h -> h.days.isNotEmpty() && h.days.all { it in 1..7 } && h.time in 0 until 24 * 60 })
+    require(habits.distinctBy { it.id }.size == habits.size)
+    require(habits.all { h -> h.proofs.values.all { it.photo == null || isPhotoName(it.photo) } })
+    return habits
+}
+
 fun encodeHabits(habits: List<Habit>): String = json.encodeToString(habits)

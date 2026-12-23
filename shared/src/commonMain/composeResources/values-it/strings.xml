@@ -69,6 +69,11 @@
     <string name="see_plant">le piante</string>
     <string name="see_read">il libro aperto</string>
     <string name="reminder_streak">Promemoria %1$s, %2$d di fila</string>
+    <string name="export_backup">Esporta</string>
+    <string name="import_backup">Importa un backup</string>
+    <string name="import_title">Sostituire tutto?</string>
+    <string name="import_text">Le abitudini e le foto su questo telefono vengono sostituite da quelle del backup.</string>
+    <string name="choose_file">Scegli il file</string>
     <string-array name="days">
         <item>lunedì</item>
         <item>martedì</item>

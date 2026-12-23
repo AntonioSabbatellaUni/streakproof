@@ -26,6 +26,10 @@ interface Phone {
     @Composable
     fun camera(modifier: Modifier): Camera
 
+    /** Saves to and reads from a file the user picks. */
+    @Composable
+    fun backup(onRestored: (List<Habit>) -> Unit): Backup
+
     @Composable
     fun OnBack(action: () -> Unit)
 
@@ -41,6 +45,11 @@ interface Camera {
 
     /** Does nothing on a phone with one camera. */
     fun flip()
+}
+
+interface Backup {
+    fun export(habits: List<Habit>)
+    fun restore()
 }
 
 sealed interface Model {

@@ -3,6 +3,7 @@ package io.github.antoniosabbatellauni.streakproof
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class HabitTest {
@@ -46,6 +47,16 @@ class HabitTest {
         for (h in suggested + habit(everyDay).copy(kind = Kind.OTHER, see = "a guitar")) {
             assertTrue("\"key\":\"${sceneKey(h)}\"" in sceneQuestion(h), h.kind.name)
         }
+    }
+
+    @Test
+    fun aBackupCannotPointOutsideThePhotoFolder() {
+        val good = habit(everyDay).mark(d(8), Proof("123.jpg"))
+        assertEquals(listOf(good), decodeBackup(encodeHabits(listOf(good))))
+        for (bad in listOf(habit(everyDay).mark(d(8), Proof("../habits.json")), habit(emptySet()))) {
+            assertFailsWith<IllegalArgumentException> { decodeBackup(encodeHabits(listOf(bad))) }
+        }
+        assertFailsWith<IllegalArgumentException> { decodeBackup("not json") }
     }
 
     @Test
